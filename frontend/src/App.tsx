@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { NavLink, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3, CalendarDays, Layers, LogOut, Settings, Shield, Trophy, UserCircle, Users } from 'lucide-react'
+import { BarChart3, CalendarDays, LayoutDashboard, Layers, LogOut, Settings, Shield, Trophy, UserCircle, Users } from 'lucide-react'
 import clsx from 'clsx'
 import { api } from './api/client'
 import { useAuth } from './auth'
 import type { Config } from './types'
 import LoginPage from './pages/LoginPage'
+import MiEquipoPage from './pages/MiEquipoPage'
 import PartidosPage from './pages/PartidosPage'
 import PartidoLivePage from './pages/PartidoLivePage'
 import ActaPage from './pages/ActaPage'
@@ -20,6 +21,7 @@ import CuentaPage from './pages/CuentaPage'
 
 // 'todos' = admin, planillero y delegado. El planillero no ve Equipos; el delegado sí (sus planillas y las de su categoría).
 const TABS = [
+  { to: '/mi-equipo', label: 'Mi equipo', icon: LayoutDashboard, roles: ['delegado'] },
   { to: '/partidos', label: 'Partidos', icon: CalendarDays, roles: ['admin', 'planillero', 'delegado'] },
   { to: '/categorias', label: 'Categorías', icon: Layers, roles: ['admin'] },
   { to: '/equipos', label: 'Equipos', icon: Shield, roles: ['admin', 'delegado'] },
@@ -77,6 +79,12 @@ function Layout() {
   )
 }
 
+/** Pantalla de inicio: el delegado entra a «Mi equipo»; los demás a Partidos. */
+function Inicio() {
+  const { esDelegado } = useAuth()
+  return <Navigate to={esDelegado ? '/mi-equipo' : '/partidos'} replace />
+}
+
 /** Páginas solo para administradores: un planillero que escriba la dirección vuelve a Partidos. */
 function SoloAdmin({ children }: { children: React.ReactNode }) {
   const { esAdmin } = useAuth()
@@ -91,6 +99,7 @@ export default function App() {
     <Routes>
       <Route path="/partidos/:id/acta" element={<ActaPage />} />
       <Route element={<Layout />}>
+        <Route path="/mi-equipo" element={<MiEquipoPage />} />
         <Route path="/partidos" element={<PartidosPage />} />
         <Route path="/partidos/:id" element={<PartidoLivePage />} />
         <Route path="/tabla" element={<TablaPage />} />
@@ -100,7 +109,7 @@ export default function App() {
         <Route path="/equipos" element={<EquiposPage />} />
         <Route path="/usuarios" element={<SoloAdmin><UsuariosPage /></SoloAdmin>} />
         <Route path="/config" element={<SoloAdmin><ConfigPage /></SoloAdmin>} />
-        <Route path="*" element={<Navigate to="/partidos" replace />} />
+        <Route path="*" element={<Inicio />} />
       </Route>
     </Routes>
   )

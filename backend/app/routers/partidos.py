@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import reloj
 from app.database import get_db
+from app.delegados import delegados_por_equipo, nombre_delegado
 from app.deps import ambito_actual, operador, solo_admin
 from app.fases import NOMBRE
 from app.models import Categoria, Config, Equipo, Evento, Jugador, Partido, PartidoJugador
@@ -62,6 +63,7 @@ async def detalle(db: AsyncSession, p: Partido) -> dict:
         if ev.tipo == "tiempo_muerto":
             tm_usados[ev.equipo_id][str(ev.periodo)] = True
     cats = {c.id: c for c in (await db.execute(select(Categoria))).scalars()}
+    dmap = await delegados_por_equipo(db, [p.local_id, p.visitante_id])
 
     def lado(eid: int) -> dict:
         e = equipos[eid]
@@ -83,7 +85,7 @@ async def detalle(db: AsyncSession, p: Partido) -> dict:
             })
         cat = cats.get(e.categoria_id)
         return {
-            "id": e.id, "nombre": e.nombre, "delegado": e.delegado,
+            "id": e.id, "nombre": e.nombre, "delegado": nombre_delegado(e, dmap.get(eid, [])),
             "faltas": dict(faltas[eid]), "tiempos_muertos": dict(tm_usados[eid]), "jugadores": jug,
             "limita_anio": bool(cat and cat.limita_anio and cat.anio_minimo),
             "anio_minimo": cat.anio_minimo if cat and cat.limita_anio else None,

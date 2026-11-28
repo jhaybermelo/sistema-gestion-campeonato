@@ -44,10 +44,18 @@ class CategoriaIn(In):
         return self
 
 
+class DelegadoNuevo(In):
+    """Usuario que será el delegado de un equipo."""
+    usuario: str = Field(pattern=r"^[A-Za-z0-9._-]{3,30}$")
+    nombre: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=8, max_length=72)
+
+
 class EquipoIn(In):
     nombre: str = Field(min_length=1, max_length=100)
     categoria_id: int | None = None
-    delegado: str = Field("", max_length=100)
+    delegado: str = Field("", max_length=100)  # texto heredado; el delegado real es un usuario
+    usuario_delegado: DelegadoNuevo | None = None  # solo al crear: crea el usuario del delegado a la vez
     telefono: str = Field("", max_length=40)
     activo: bool = True
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Lock, Pencil, Plus, Trash2, UserPlus, X } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -8,6 +8,7 @@ import { api, errorToast } from '../api/client'
 import { useCategorias } from '../api/hooks'
 import { useAuth } from '../auth'
 import type { Equipo, Jugador } from '../types'
+import type { Usuario } from '../auth'
 
 function FilaJugador({ j, puedeEditar, onChange }: { j: Jugador; puedeEditar: boolean; onChange: () => void }) {
   const [edit, setEdit] = useState(false)
@@ -59,6 +60,89 @@ function FilaJugador({ j, puedeEditar, onChange }: { j: Jugador; puedeEditar: bo
         )}
       </td>
     </tr>
+  )
+}
+
+const USUARIO_OK = /^[A-Za-z0-9._-]{3,30}$/
+
+/** Delegados del equipo: son usuarios del sistema que pueden ingresar y ver todo lo de su equipo. */
+function DelegadosEquipo({ e, onChange }: { e: Equipo; onChange: () => void }) {
+  const { data: usuarios = [] } = useQuery({
+    queryKey: ['usuarios'],
+    queryFn: async () => (await api.get<Usuario[]>('/usuarios')).data,
+  })
+  const [modo, setModo] = useState<null | 'existente' | 'nuevo'>(null)
+  const [uid, setUid] = useState('')
+  const [nombre, setNombre] = useState(e.delegados.length ? '' : e.delegado_texto)
+  const [usuario, setUsuario] = useState('')
+  const [clave, setClave] = useState('')
+  const libres = usuarios.filter((u) => u.rol === 'delegado' && u.activo && !e.delegados.some((d) => d.id === u.id))
+  const cerrar = () => { setModo(null); setUid(''); setNombre(''); setUsuario(''); setClave('') }
+
+  const asignar = useMutation({
+    mutationFn: () => api.post(`/equipos/${e.id}/delegados/${uid}`),
+    onSuccess: () => { toast.success('Delegado asignado'); cerrar(); onChange() },
+    onError: errorToast,
+  })
+  const crear = useMutation({
+    mutationFn: () => api.post(`/equipos/${e.id}/delegados/nuevo`, { usuario, nombre, password: clave }),
+    onSuccess: () => { toast.success('Usuario del delegado creado: ya puede ingresar'); cerrar(); onChange(); },
+    onError: errorToast,
+  })
+  const quitar = useMutation({
+    mutationFn: (id: number) => api.delete(`/equipos/${e.id}/delegados/${id}`),
+    onSuccess: onChange,
+    onError: errorToast,
+  })
+  const validoNuevo = nombre.trim() && USUARIO_OK.test(usuario) && clave.length >= 8
+
+  return (
+    <div className="space-y-2 rounded-lg border border-slate-200 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-bold">Delegado del equipo</h3>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn btn-sec !py-1.5" onClick={() => setModo(modo === 'nuevo' ? null : 'nuevo')}><UserPlus size={14} /> Crear usuario</button>
+          <button className="btn btn-sec !py-1.5" disabled={libres.length === 0} title={libres.length === 0 ? 'No hay otros delegados creados' : ''} onClick={() => setModo(modo === 'existente' ? null : 'existente')}>Asignar existente</button>
+        </div>
+      </div>
+
+      {e.delegados.length === 0 ? (
+        <p className="rounded bg-amber-50 p-2 text-sm text-amber-900">
+          Este equipo <b>no tiene un usuario de delegado</b>, así que nadie puede ingresar a ver su equipo.
+          {e.delegado_texto && <> Delegado registrado antes como texto: <b>{e.delegado_texto}</b>.</>}
+        </p>
+      ) : (
+        <ul className="divide-y divide-slate-100">
+          {e.delegados.map((d) => (
+            <li key={d.id} className={clsx('flex items-center gap-2 py-1.5 text-sm', !d.activo && 'opacity-50')}>
+              <span className="flex-1"><b>{d.nombre}</b> <span className="text-slate-400">@{d.usuario}{!d.activo && ' · desactivado'}</span></span>
+              <button className="btn btn-sec btn-icon" title="Quitar del equipo" onClick={() => confirm(`¿Quitar a ${d.nombre} como delegado de ${e.nombre}? Su usuario se conserva.`) && quitar.mutate(d.id)}><X size={14} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {modo === 'existente' && (
+        <div className="flex flex-wrap items-end gap-2 rounded bg-slate-50 p-2">
+          <div className="min-w-[200px] flex-1"><label className="lbl">Delegado existente</label>
+            <select className="input" value={uid} onChange={(x) => setUid(x.target.value)}>
+              <option value="">Seleccionar…</option>
+              {libres.map((u) => <option key={u.id} value={u.id}>{u.nombre} (@{u.usuario})</option>)}
+            </select>
+          </div>
+          <button className="btn btn-pri" disabled={!uid || asignar.isPending} onClick={() => asignar.mutate()}>Asignar</button>
+        </div>
+      )}
+      {modo === 'nuevo' && (
+        <form className="flex flex-wrap items-end gap-2 rounded bg-slate-50 p-2" onSubmit={(ev) => { ev.preventDefault(); if (validoNuevo) crear.mutate() }}>
+          <div className="min-w-[160px] flex-1"><label className="lbl">Nombre del delegado</label><input className="input" value={nombre} onChange={(x) => setNombre(x.target.value)} /></div>
+          <div className="w-40"><label className="lbl">Usuario (para entrar)</label><input className="input" autoComplete="off" placeholder="ej: carlos.r" value={usuario} onChange={(x) => setUsuario(x.target.value)} /></div>
+          <div className="w-44"><label className="lbl">Contraseña (mín. 8)</label><input className="input" type="password" autoComplete="new-password" value={clave} onChange={(x) => setClave(x.target.value)} /></div>
+          <button className="btn btn-pri" disabled={!validoNuevo || crear.isPending}>Crear y asignar</button>
+          <p className="w-full text-xs text-slate-500">Entrégale al delegado su usuario y contraseña; él puede cambiarla en «Mi cuenta».</p>
+        </form>
+      )}
+    </div>
   )
 }
 
@@ -115,7 +199,6 @@ function Detalle({ id, onDeleted }: { id: number; onDeleted: () => void }) {
       {editEq ? (
         <div className="grid gap-2 sm:grid-cols-3">
           <div><label className="lbl">Nombre</label><input className="input" value={eq.nombre} onChange={(x) => setEq({ ...eq, nombre: x.target.value })} /></div>
-          <div><label className="lbl">Delegado</label><input className="input" value={eq.delegado} onChange={(x) => setEq({ ...eq, delegado: x.target.value })} /></div>
           <div><label className="lbl">Teléfono</label><input className="input" value={eq.telefono} onChange={(x) => setEq({ ...eq, telefono: x.target.value })} /></div>
           <div><label className="lbl">Categoría</label>
             <select className="input" value={eq.categoria_id} onChange={(x) => setEq({ ...eq, categoria_id: x.target.value })}>
@@ -146,6 +229,8 @@ function Detalle({ id, onDeleted }: { id: number; onDeleted: () => void }) {
           )}
         </div>
       )}
+
+      {esAdmin && !editEq && <DelegadosEquipo key={e.delegados.map((d) => d.id).join('-')} e={e} onChange={refrescar} />}
 
       {/* Estado de la planilla */}
       <div className={clsx('flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm', e.planilla_cerrada ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-900')}>
@@ -227,18 +312,30 @@ function ItemEquipo({ e, sel, onSel }: { e: Equipo; sel: boolean; onSel: () => v
 export default function EquiposPage() {
   const qc = useQueryClient()
   const { esAdmin, esDelegado } = useAuth()
-  const [sel, setSel] = useState<number | null>(null)
+  const [params] = useSearchParams()
+  const [sel, setSel] = useState<number | null>(Number(params.get('equipo')) || null)
   const [nombre, setNombre] = useState('')
-  const [delegado, setDelegado] = useState('')
   const [categoriaId, setCategoriaId] = useState('')
+  const [conDelegado, setConDelegado] = useState(false)
+  const [dNombre, setDNombre] = useState('')
+  const [dUsuario, setDUsuario] = useState('')
+  const [dClave, setDClave] = useState('')
   const { data: categorias = [] } = useCategorias()
   const { data: equipos = [] } = useQuery({
     queryKey: ['equipos'],
     queryFn: async () => (await api.get<Equipo[]>('/equipos')).data,
   })
   const crear = useMutation({
-    mutationFn: async () => (await api.post<Equipo>('/equipos', { nombre, delegado, categoria_id: categoriaId ? Number(categoriaId) : null })).data,
-    onSuccess: (e) => { qc.invalidateQueries({ queryKey: ['equipos'] }); setNombre(''); setDelegado(''); setCategoriaId(''); setSel(e.id); toast.success('Equipo creado. Ahora agrega sus jugadores.') },
+    mutationFn: async () => (await api.post<Equipo>('/equipos', {
+      nombre, categoria_id: categoriaId ? Number(categoriaId) : null,
+      delegado: conDelegado ? dNombre : '',
+      usuario_delegado: conDelegado ? { usuario: dUsuario, nombre: dNombre, password: dClave } : undefined,
+    })).data,
+    onSuccess: (e) => {
+      qc.invalidateQueries({ queryKey: ['equipos'] }); qc.invalidateQueries({ queryKey: ['usuarios'] })
+      setNombre(''); setCategoriaId(''); setConDelegado(false); setDNombre(''); setDUsuario(''); setDClave(''); setSel(e.id)
+      toast.success(conDelegado ? 'Equipo y usuario del delegado creados.' : 'Equipo creado. Ahora agrega sus jugadores.')
+    },
     onError: errorToast,
   })
 
@@ -252,7 +349,17 @@ export default function EquiposPage() {
           <form className="card space-y-2" onSubmit={(e) => { e.preventDefault(); if (nombre) crear.mutate() }}>
             <h2 className="font-bold">Nuevo equipo</h2>
             <input className="input" placeholder="Nombre del equipo" value={nombre} onChange={(e) => setNombre(e.target.value)} />
-            <input className="input" placeholder="Delegado (opcional)" value={delegado} onChange={(e) => setDelegado(e.target.value)} />
+            <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
+              <input type="checkbox" className="h-4 w-4 accent-emerald-600" checked={conDelegado} onChange={(e) => setConDelegado(e.target.checked)} />
+              Crear el usuario del delegado ahora
+            </label>
+            {conDelegado && (
+              <div className="space-y-2 rounded-lg bg-slate-50 p-2">
+                <input className="input" placeholder="Nombre del delegado" value={dNombre} onChange={(e) => setDNombre(e.target.value)} />
+                <input className="input" placeholder="Usuario para entrar (ej: carlos.r)" autoComplete="off" value={dUsuario} onChange={(e) => setDUsuario(e.target.value)} />
+                <input className="input" type="password" placeholder="Contraseña (mínimo 8)" autoComplete="new-password" value={dClave} onChange={(e) => setDClave(e.target.value)} />
+              </div>
+            )}
             <div>
               <label className="lbl">Categoría</label>
               <select className="input" value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)}>
@@ -261,7 +368,7 @@ export default function EquiposPage() {
               </select>
               <Link to="/categorias" className="mt-1 inline-block py-2 text-sm font-medium text-emerald-700 underline">+ Crear o editar categorías</Link>
             </div>
-            <button className="btn btn-pri w-full" disabled={!nombre || (categorias.length > 0 && !categoriaId) || crear.isPending}><Plus size={16} /> Registrar equipo</button>
+            <button className="btn btn-pri w-full" disabled={!nombre || (categorias.length > 0 && !categoriaId) || (conDelegado && (!dNombre.trim() || !USUARIO_OK.test(dUsuario) || dClave.length < 8)) || crear.isPending}><Plus size={16} /> Registrar equipo</button>
           </form>
         )}
         <div className="card !p-2">

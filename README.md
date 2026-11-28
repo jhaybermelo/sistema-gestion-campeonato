@@ -15,6 +15,12 @@ goles, tarjetas (amarilla, azul, roja) y faltas; tabla de posiciones, goleadores
 
 Todo el sistema exige iniciar sesión. Un delegado solo ve datos de las categorías de sus equipos.
 
+**El delegado de un equipo es un usuario del sistema.** El administrador lo crea (o asigna uno existente) desde el propio equipo:
+al registrar el equipo puede marcar *Crear el usuario del delegado ahora*, o hacerlo después en la ficha del equipo.
+Un delegado puede representar a varios equipos, aun de categorías distintas. Al ingresar cae en **Mi equipo**: posición en la
+tabla, planilla, próximo partido, resultados y plantel con goles y tarjetas. Los equipos registrados antes de esto conservan el
+nombre del delegado como texto y avisan que aún no tienen usuario.
+
 ## Planilla de jugadores
 - Cada equipo inscribe como máximo **12 jugadores** (se cambia en *Ajustes → Máximo de jugadores por planilla*).
 - El **mínimo de jugadores para jugar** también es configurable en *Ajustes* (0 = sin mínimo; la AMF indica 7). Si no se cumple, el partido no se puede iniciar.

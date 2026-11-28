@@ -3,10 +3,11 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
+from app.delegados import crear_delegado, datos_delegados, delegados_por_equipo, nombre_delegado, vincular_delegado
 from app.deps import ambito_actual, equipos_de, solo_admin, usuario_actual
 from app.models import Categoria, Config, Equipo, Jugador, Partido, PartidoJugador, Usuario
 from app.routers.categorias import incumplen, validar_anio
-from app.schemas import EquipoIn, JugadorIn
+from app.schemas import DelegadoNuevo, EquipoIn, JugadorIn
 
 router = APIRouter(tags=["equipos"])
 
@@ -50,9 +51,16 @@ def _jugador(j: Jugador) -> dict:
     }
 
 
-def _equipo(e: Equipo, cat: Categoria | None, n: int = 0, jugadores: list[Jugador] | None = None, **extra) -> dict:
+def _equipo(
+    e: Equipo, cat: Categoria | None, n: int = 0, jugadores: list[Jugador] | None = None,
+    delegados: list[Usuario] | None = None, ver_login: bool = False, **extra,
+) -> dict:
+    us = delegados or []
     d = {
-        "id": e.id, "nombre": e.nombre, "delegado": e.delegado, "telefono": e.telefono, "activo": e.activo,
+        "id": e.id, "nombre": e.nombre, "telefono": e.telefono, "activo": e.activo,
+        # El delegado es un usuario del sistema; si aún no tiene, se muestra el texto heredado.
+        "delegado": nombre_delegado(e, us), "delegado_texto": e.delegado,
+        "delegados": datos_delegados(us, ver_login),
         "categoria_id": e.categoria_id,
         "categoria": cat.nombre if cat else None,
         "limita_anio": bool(cat and cat.limita_anio and cat.anio_minimo),
@@ -129,13 +137,16 @@ async def listar_equipos(
     q = select(Equipo).order_by(Equipo.nombre)
     if amb is not None:
         q = q.where(Equipo.id.in_(amb))
+    equipos = list((await db.execute(q)).scalars())
+    dmap = await delegados_por_equipo(db, [e.id for e in equipos])
     return [
         _equipo(
             e, cats.get(e.categoria_id), n=cuentas.get(e.id, 0),
+            delegados=dmap.get(e.id), ver_login=u.rol == "admin",
             es_propio=e.id in propios, planilla_cerrada=e.id in cerradas, max_jugadores=cfg.max_jugadores,
             min_jugadores=cfg.min_jugadores,
         )
-        for e in (await db.execute(q)).scalars()
+        for e in equipos
     ]
 
 
@@ -145,10 +156,14 @@ async def crear_equipo(data: EquipoIn, db: AsyncSession = Depends(get_db)):
     existe = await db.execute(select(Equipo.id).where(func.lower(Equipo.nombre) == data.nombre.lower()))
     if existe.first():
         raise HTTPException(409, "Ya existe un equipo con ese nombre")
-    e = Equipo(**data.model_dump())
+    e = Equipo(**data.model_dump(exclude={"usuario_delegado"}))
     db.add(e)
+    await db.flush()
+    delegados = []
+    if data.usuario_delegado:
+        delegados.append(await crear_delegado(db, data.usuario_delegado, e.id))
     await db.commit()
-    return _equipo(e, cat, jugadores=[])
+    return _equipo(e, cat, jugadores=[], delegados=delegados, ver_login=True)
 
 
 @router.get("/equipos/{equipo_id}")
@@ -165,6 +180,7 @@ async def obtener_equipo(
     puede_editar = u.rol == "admin" or (u.rol == "delegado" and es_propio and not cerrada)
     return _equipo(
         e, await _categoria(db, e.categoria_id), jugadores=await _jugadores_activos(db, equipo_id),
+        delegados=(await delegados_por_equipo(db, [equipo_id])).get(equipo_id), ver_login=u.rol == "admin",
         es_propio=es_propio, planilla_cerrada=cerrada, max_jugadores=cfg.max_jugadores,
         min_jugadores=cfg.min_jugadores, puede_editar_plantel=puede_editar,
     )
@@ -189,10 +205,13 @@ async def editar_equipo(equipo_id: int, data: EquipoIn, db: AsyncSession = Depen
             raise HTTPException(
                 409, f"Jugadores que no cumplen la categoría {cat.nombre}: " + "; ".join(malos[:5])
             )
-    for k, v in data.model_dump().items():
+    for k, v in data.model_dump(exclude={"usuario_delegado"}).items():
         setattr(e, k, v)
     await db.commit()
-    return _equipo(e, cat, jugadores=await _jugadores_activos(db, equipo_id))
+    return _equipo(
+        e, cat, jugadores=await _jugadores_activos(db, equipo_id),
+        delegados=(await delegados_por_equipo(db, [equipo_id])).get(equipo_id), ver_login=True,
+    )
 
 
 @router.delete("/equipos/{equipo_id}", status_code=204, dependencies=[Depends(solo_admin)])
@@ -256,3 +275,46 @@ async def eliminar_jugador(
     else:
         await db.delete(j)
     await db.commit()
+
+
+# ---------- delegados del equipo (usuarios con rol "delegado") ----------
+
+async def _equipo_para_admin(db: AsyncSession, e: Equipo) -> dict:
+    cfg = await db.get(Config, 1)
+    return _equipo(
+        e, await _categoria(db, e.categoria_id), jugadores=await _jugadores_activos(db, e.id),
+        delegados=(await delegados_por_equipo(db, [e.id])).get(e.id), ver_login=True,
+        planilla_cerrada=await planilla_cerrada(db, e.id), max_jugadores=cfg.max_jugadores,
+        min_jugadores=cfg.min_jugadores, puede_editar_plantel=True,
+    )
+
+
+@router.post("/equipos/{equipo_id}/delegados/nuevo", status_code=201, dependencies=[Depends(solo_admin)])
+async def crear_delegado_del_equipo(equipo_id: int, data: DelegadoNuevo, db: AsyncSession = Depends(get_db)):
+    """Crea un usuario nuevo con rol delegado y lo asigna a este equipo."""
+    e = await _get_equipo(db, equipo_id)
+    await crear_delegado(db, data, equipo_id)
+    await db.commit()
+    return await _equipo_para_admin(db, e)
+
+
+@router.post("/equipos/{equipo_id}/delegados/{usuario_id}", status_code=201, dependencies=[Depends(solo_admin)])
+async def asignar_delegado(equipo_id: int, usuario_id: int, db: AsyncSession = Depends(get_db)):
+    """Asigna a este equipo un usuario delegado que ya existe (un delegado puede tener varios equipos)."""
+    e = await _get_equipo(db, equipo_id)
+    await vincular_delegado(db, usuario_id, equipo_id)
+    await db.commit()
+    return await _equipo_para_admin(db, e)
+
+
+@router.delete("/equipos/{equipo_id}/delegados/{usuario_id}", dependencies=[Depends(solo_admin)])
+async def quitar_delegado(equipo_id: int, usuario_id: int, db: AsyncSession = Depends(get_db)):
+    """Quita al delegado de este equipo (el usuario sigue existiendo)."""
+    from app.models import UsuarioEquipo
+
+    e = await _get_equipo(db, equipo_id)
+    await db.execute(
+        delete(UsuarioEquipo).where(UsuarioEquipo.equipo_id == equipo_id, UsuarioEquipo.usuario_id == usuario_id)
+    )
+    await db.commit()
+    return await _equipo_para_admin(db, e)

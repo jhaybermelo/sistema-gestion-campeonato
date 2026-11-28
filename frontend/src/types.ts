@@ -40,6 +40,8 @@ export interface Equipo {
   delegado: string
   telefono: string
   activo: boolean
+  delegado_texto: string // texto heredado de antes de que el delegado fuera un usuario
+  delegados: { id: number; nombre: string; activo: boolean; usuario?: string }[]
   categoria_id: number | null
   categoria: string | null
   limita_anio: boolean
