@@ -123,6 +123,13 @@ tabla (`PUT /api/tabla/sorteo`). Sin partidos jugados no se marcan empates.
   con botón «Acta»). Los comentarios del juez solo se muestran al delegado cuando el partido está finalizado. Las actas de otras categorías
   no se abren.
 
+## Número de juego
+
+El número de camiseta **no se inscribe con el jugador** (la inscripción lleva nombre, documento y año de nacimiento). Se carga en la planilla de
+**cada partido**: junto a cada jugador convocado hay un recuadro «N°» y el partido no se puede iniciar hasta que todos los convocados tengan
+número, distinto dentro de su equipo (el mismo número puede repetirse en el equipo rival). Se puede corregir durante el partido, también sin
+señal. El acta y los eventos muestran el número que cada jugador llevó en ese partido; en el siguiente partido se carga de nuevo.
+
 ## Configuración (variables de entorno)
 
 | Variable | Por defecto | Descripción |
@@ -138,7 +145,7 @@ tabla (`PUT /api/tabla/sorteo`). Sin partidos jugados no se marcan empates.
 cd backend
 export ADMIN_PASSWORD=Prueba-1234
 DATABASE_URL=sqlite+aiosqlite:///./data/prueba.db venv/Scripts/python tests/prueba_flujo.py
-# también: tests/prueba_categorias.py, tests/prueba_auth.py, tests/prueba_delegado.py, tests/prueba_amf.py, tests/prueba_sincronizacion.py, tests/prueba_tarjetas.py, tests/prueba_desempate.py, tests/prueba_comentarios.py, tests/prueba_goleador.py
+# también: tests/prueba_categorias.py, tests/prueba_auth.py, tests/prueba_delegado.py, tests/prueba_amf.py, tests/prueba_sincronizacion.py, tests/prueba_tarjetas.py, tests/prueba_desempate.py, tests/prueba_comentarios.py, tests/prueba_goleador.py, tests/prueba_numeros.py
 # (usar una base nueva en cada ejecución)
 ```
 

@@ -279,7 +279,10 @@ export function aplicarPendientes(base: PartidoDetalle, cola: Accion[], forzar =
     } else if (r.startsWith('planilla/') && a.metodo === 'PATCH') {
       const id = Number(r.split('/')[1])
       const j = [...p.local.jugadores, ...p.visitante.jugadores].find((x) => x.id === id)
-      if (j) j.convocado = Boolean(a.body?.convocado)
+      if (j) {
+        if (a.body && 'convocado' in a.body) j.convocado = Boolean(a.body.convocado)
+        if (a.body && typeof a.body.numero === 'number') j.numero = a.body.numero
+      }
     }
     recalcular(p)
   }

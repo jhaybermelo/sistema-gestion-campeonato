@@ -34,7 +34,7 @@ export interface Categoria {
 export interface Jugador {
   id: number
   equipo_id: number
-  numero: number
+  numero: number | null
   nombre: string
   documento: string
   anio_nacimiento: number | null
@@ -88,7 +88,7 @@ export interface PartidoResumen {
 export interface JugadorPlanilla {
   id: number // id en la planilla (partido_jugadores)
   jugador_id: number
-  numero: number
+  numero: number | null
   nombre: string
   documento: string
   convocado: boolean
@@ -119,7 +119,7 @@ export interface TarjetaFila {
   fecha: string
   rival: string
   jugador_id: number
-  numero: number
+  numero: number | null
   nombre: string
   equipo_id: number
   equipo: string
@@ -129,7 +129,7 @@ export interface TarjetaFila {
 
 export interface JugadorPendiente {
   jugador_id: number
-  numero: number
+  numero: number | null
   nombre: string
   equipo_id: number
   equipo: string
@@ -216,7 +216,7 @@ export interface FilaTabla {
 
 export interface FilaJugadorStats {
   jugador_id: number
-  numero: number
+  numero: number | null
   nombre: string
   equipo: string
   goles: number

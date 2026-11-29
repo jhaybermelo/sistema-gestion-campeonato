@@ -5,7 +5,7 @@ import { CalendarDays, ClipboardList, Lock, Trophy } from 'lucide-react'
 import clsx from 'clsx'
 import { api, fmtFecha, fmtMoneda } from '../api/client'
 import type { Equipo, Estadisticas, FilaTabla, JugadorPendiente, PartidoResumen } from '../types'
-import { partidoOrdinal, textoTarjetas } from '../texto'
+import { etq, partidoOrdinal, textoTarjetas } from '../texto'
 
 /** Inicio del delegado: todo lo relacionado con SU equipo en una sola pantalla. */
 export default function MiEquipoPage() {
@@ -123,7 +123,7 @@ export default function MiEquipoPage() {
             <p className="mb-2 text-sm text-red-900">No podrán jugar hasta que el administrador marque el pago.</p>
             <ul className="space-y-1 text-sm">
               {pendientes.filter((x) => x.equipo_id === actualId).map((x) => (
-                <li key={x.jugador_id}><b>#{x.numero} {x.nombre}</b>: {textoTarjetas(x)} · debe {fmtMoneda(x.valor)}</li>
+                <li key={x.jugador_id}><b>{etq(x.numero, x.nombre)}</b>: {textoTarjetas(x)} · debe {fmtMoneda(x.valor)}</li>
               ))}
             </ul>
           </div>
@@ -188,7 +188,7 @@ export default function MiEquipoPage() {
                 const t = tarjetas.get(j.id)
                 return (
                   <tr key={j.id} className="border-t border-slate-100">
-                    <td className="p-1.5 text-center font-bold text-emerald-700">{j.numero}</td>
+                    <td className="p-1.5 text-center font-bold text-emerald-700">{j.numero ?? ''}</td>
                     <td className="p-1.5">{j.nombre}</td>
                     <td className="p-1.5 text-center">{goles.get(j.id) || ''}</td>
                     <td className="p-1.5 text-center">{t?.amarillas || ''}</td>

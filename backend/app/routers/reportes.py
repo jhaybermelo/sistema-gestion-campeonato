@@ -11,7 +11,7 @@ from app.database import get_db
 from app.desempate import ordenar_grupo
 from app.deps import ambito_actual, solo_admin
 from app.fases import FASES, NOMBRE, desde
-from app.models import Base, Categoria, Config, Equipo, Evento, Jugador, Partido, PartidoJugador
+from app.models import Base, Categoria, Config, Equipo, Evento, Jugador, Partido, PartidoJugador, numero_visible
 from app.routers.partidos import goles_por_equipo
 from app.schemas import ConfigIn
 
@@ -162,7 +162,7 @@ async def estadisticas(
             if not j:
                 continue
             r = tarjetas_por_jugador.setdefault(jid, dict(
-                jugador_id=jid, numero=j.numero, nombre=j.nombre, equipo=equipos.get(eid, ""),
+                jugador_id=jid, numero=numero_visible(j.numero), nombre=j.nombre, equipo=equipos.get(eid, ""),
                 amarillas=0, azules=0, rojas=0))
             r[clave[tipo]] += 1
     tarjetas = sorted(
@@ -212,7 +212,7 @@ async def estadisticas(
         if not j or not pj:
             continue
         goleadores.append(dict(
-            jugador_id=jid, numero=j.numero, nombre=j.nombre, equipo=equipos.get(eid, ""),
+            jugador_id=jid, numero=numero_visible(j.numero), nombre=j.nombre, equipo=equipos.get(eid, ""),
             goles=g, pj=pj, promedio=round(g / pj, 2),
         ))
     goleadores.sort(key=lambda r: (-r["goles"], r["pj"], r["nombre"]))

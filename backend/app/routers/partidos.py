@@ -10,7 +10,9 @@ from app.database import get_db
 from app.delegados import delegados_por_equipo, nombre_delegado
 from app.deps import ambito_actual, operador, solo_admin, usuario_actual
 from app.fases import NOMBRE
-from app.models import Categoria, Config, Equipo, Evento, Jugador, Partido, PartidoJugador, Usuario
+from app.models import (
+    SIN_NUMERO, Categoria, Config, Equipo, Evento, Jugador, Partido, PartidoJugador, Usuario, numero_visible,
+)
 from app.routers.equipos import validar_jugador_nuevo
 from app.schemas import AjusteIn, ComentariosIn, ConvocadoIn, EventoIn, PartidoEdit, PartidoIn, PlanillaJugadorIn
 
@@ -46,7 +48,7 @@ async def detalle(db: AsyncSession, p: Partido) -> dict:
     equipos = {e.id: e for e in (await db.execute(
         select(Equipo).where(Equipo.id.in_([p.local_id, p.visitante_id])))).scalars()}
     pjs = list((await db.execute(
-        select(PartidoJugador).where(PartidoJugador.partido_id == p.id).order_by(PartidoJugador.numero))).scalars())
+        select(PartidoJugador).where(PartidoJugador.partido_id == p.id).order_by(PartidoJugador.numero < 0, PartidoJugador.numero, PartidoJugador.nombre))).scalars())
     evs = list((await db.execute(
         select(Evento).where(Evento.partido_id == p.id).order_by(Evento.id))).scalars())
 
@@ -75,7 +77,7 @@ async def detalle(db: AsyncSession, p: Partido) -> dict:
                 continue
             c = cont[x.id]
             jug.append({
-                "id": x.id, "jugador_id": x.jugador_id, "numero": x.numero, "nombre": x.nombre,
+                "id": x.id, "jugador_id": x.jugador_id, "numero": numero_visible(x.numero), "nombre": x.nombre,
                 "documento": x.documento, "convocado": x.convocado and not (p.estado == "programado" and x.jugador_id in pend),
                 "tarjetas_pendientes": pend.get(x.jugador_id),
                 "goles": c["gol"], "autogoles": c["autogol"], "amarillas": c["amarilla"],
@@ -115,7 +117,7 @@ async def detalle(db: AsyncSession, p: Partido) -> dict:
         "eventos": [{
             "id": ev.id, "tipo": ev.tipo, "equipo_id": ev.equipo_id, "lado": lado_de.get(ev.equipo_id),
             "pj_id": ev.pj_id,
-            "numero": pj_by_id[ev.pj_id].numero if ev.pj_id in pj_by_id else None,
+            "numero": numero_visible(pj_by_id[ev.pj_id].numero) if ev.pj_id in pj_by_id else None,
             "nombre": pj_by_id[ev.pj_id].nombre if ev.pj_id in pj_by_id else None,
             "periodo": ev.periodo, "segundo": ev.segundo, "motivo": ev.motivo,
         } for ev in evs],
@@ -162,6 +164,24 @@ async def _valor_tarjeta(db: AsyncSession, tipo: str) -> dict:
     cfg = await db.get(Config, 1)
     valor = {"amarilla": cfg.valor_amarilla, "azul": cfg.valor_azul, "roja": cfg.valor_roja}[tipo]
     return {"valor": valor, "pagada": valor == 0}
+
+
+async def _verificar_numeros(db: AsyncSession, p: Partido) -> None:
+    """Antes de iniciar, cada jugador convocado debe tener su número de juego (distinto dentro del equipo)."""
+    pjs = list((await db.execute(select(PartidoJugador).where(
+        PartidoJugador.partido_id == p.id, PartidoJugador.convocado))).scalars())
+    for eid in (p.local_id, p.visitante_id):
+        del_equipo = [x for x in pjs if x.equipo_id == eid]
+        sin = [x.nombre for x in del_equipo if x.numero < 0]
+        if sin:
+            equipo = await db.get(Equipo, eid)
+            raise HTTPException(400, f"Falta el número de juego de {len(sin)} jugador{'es' if len(sin) > 1 else ''} de {equipo.nombre}: {', '.join(sin)}. "
+                                "Ingrésalos en la planilla antes de iniciar.")
+        vistos: dict[int, str] = {}
+        for x in del_equipo:
+            if x.numero in vistos:
+                raise HTTPException(400, f"El número {x.numero} lo llevan {vistos[x.numero]} y {x.nombre}. Cada jugador debe llevar un número distinto.")
+            vistos[x.numero] = x.nombre
 
 
 async def _verificar_grupos(db: AsyncSession, a: Equipo, b: Equipo, fase: str) -> None:
@@ -247,7 +267,9 @@ async def sincronizar_planilla(db: AsyncSession, p: Partido) -> None:
                 numero=j.numero, nombre=j.nombre, documento=j.documento,
             ))
         else:
-            x.numero, x.nombre, x.documento = j.numero, j.nombre, j.documento
+            x.nombre, x.documento = j.nombre, j.documento
+            if x.numero < 0 and j.numero >= 0:
+                x.numero = j.numero  # el número del partido, una vez cargado, no se pisa
     for clave, x in por_jugador.items():
         if clave not in vigentes:
             x.convocado = False
@@ -387,6 +409,7 @@ async def iniciar(partido_id: int, db: AsyncSession = Depends(get_db)):
     if p.estado == "programado":
         await sincronizar_planilla(db, p)
         await _verificar_minimo(db, p)
+        await _verificar_numeros(db, p)
         p.estado = "en_juego"
         p.periodo = 1
         p.restante_seg = p.duracion_seg
@@ -489,11 +512,21 @@ async def convocar(partido_id: int, pj_id: int, data: ConvocadoIn, db: AsyncSess
     pj = await db.get(PartidoJugador, pj_id)
     if not pj or pj.partido_id != partido_id:
         raise HTTPException(404, "Jugador no está en la planilla")
+    if p.estado == "finalizado":
+        raise HTTPException(400, "El partido ya finalizó")
     if data.convocado:
         pend = (await tarjetas_pendientes(db, [pj.jugador_id], partido_id)).get(pj.jugador_id)
         if pend:
             raise HTTPException(409, _texto_pendiente(pj.nombre, pend))
-    pj.convocado = data.convocado
+    conv = pj.convocado if data.convocado is None else data.convocado
+    num = pj.numero if data.numero is None else data.numero
+    if conv and num >= 0:
+        otro = (await db.execute(select(PartidoJugador).where(
+            PartidoJugador.partido_id == partido_id, PartidoJugador.equipo_id == pj.equipo_id,
+            PartidoJugador.convocado, PartidoJugador.numero == num, PartidoJugador.id != pj.id))).scalars().first()
+        if otro:
+            raise HTTPException(409, f"El número {num} ya lo tiene {otro.nombre} en este partido. Cada jugador debe llevar un número distinto.")
+    pj.convocado, pj.numero = conv, num
     return await _responder(db, p)
 
 
@@ -504,13 +537,13 @@ async def agregar_jugador(partido_id: int, data: PlanillaJugadorIn, db: AsyncSes
     if data.equipo_id not in (p.local_id, p.visitante_id):
         raise HTTPException(400, "El equipo no juega este partido")
     await validar_jugador_nuevo(db, await db.get(Equipo, data.equipo_id), data)
-    j = Jugador(equipo_id=data.equipo_id, numero=data.numero, nombre=data.nombre,
+    j = Jugador(equipo_id=data.equipo_id, numero=SIN_NUMERO, nombre=data.nombre,
                 documento=data.documento, anio_nacimiento=data.anio_nacimiento)
     db.add(j)
     await db.flush()
     db.add(PartidoJugador(
         partido_id=partido_id, equipo_id=data.equipo_id, jugador_id=j.id,
-        numero=j.numero, nombre=j.nombre, documento=j.documento,
+        numero=SIN_NUMERO if data.numero is None else data.numero, nombre=j.nombre, documento=j.documento,
     ))
     return await _responder(db, p)
 

@@ -7,7 +7,7 @@ import clsx from 'clsx'
 import { api, errorToast, fmtFecha, fmtMoneda, fmtTiempo } from '../api/client'
 import { useAuth } from '../auth'
 import { EVENTO, MOTIVO } from '../eventos'
-import { textoTarjetas } from '../texto'
+import { etq, textoTarjetas } from '../texto'
 import {
   alSincronizado, aplicarPendientes, calibrar, enviarAccion, estadoOffline, guardarPartido, marcarConexion, olvidarDescartadas,
   partidoGuardado, quitarAccion, sinRespuesta, useOffline,
@@ -116,6 +116,23 @@ function Chip({ children, className }: { children: React.ReactNode; className: s
   return <span className={clsx('rounded px-1.5 py-0.5 text-xs font-bold', className)}>{children}</span>
 }
 
+/** Número de juego del jugador en ESTE partido (no se inscribe con el jugador: se carga en cada planilla). */
+function NumeroJuego({ valor, onGuardar }: { valor: number | null; onGuardar: (n: number) => void }) {
+  const [v, setV] = useState(valor == null ? '' : String(valor))
+  useEffect(() => { setV(valor == null ? '' : String(valor)) }, [valor])
+  const guardar = () => {
+    if (v === '' || Number(v) === valor) { setV(valor == null ? '' : String(valor)); return }
+    const n = Number(v)
+    if (!Number.isInteger(n) || n < 0 || n > 999) { toast.error('El número de juego va de 0 a 999'); setV(valor == null ? '' : String(valor)); return }
+    onGuardar(n)
+  }
+  return (
+    <input aria-label="Número de juego" type="number" inputMode="numeric" min={0} max={999} placeholder="N°"
+      className={clsx('input !h-10 !w-16 !px-1 text-center text-lg font-extrabold', valor == null && 'ring-2 ring-amber-400')}
+      value={v} onChange={(e) => setV(e.target.value)} onBlur={guardar} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
+  )
+}
+
 function FormJugador({ lado, onAdd, onClose }: { lado: LadoPartido; onAdd: (d: object) => void; onClose: () => void }) {
   const [numero, setNumero] = useState('')
   const [nombre, setNombre] = useState('')
@@ -126,10 +143,10 @@ function FormJugador({ lado, onAdd, onClose }: { lado: LadoPartido; onAdd: (d: o
       className="mt-2 flex flex-wrap items-end gap-2 rounded-lg bg-amber-50 p-2"
       onSubmit={(e) => {
         e.preventDefault()
-        if (nombre && numero !== '' && (!lado.limita_anio || anio)) { onAdd({ equipo_id: lado.id, numero: Number(numero), nombre, documento, anio_nacimiento: anio ? Number(anio) : null }); onClose() }
+        if (nombre && (!lado.limita_anio || anio)) { onAdd({ equipo_id: lado.id, ...(numero !== '' ? { numero: Number(numero) } : {}), nombre, documento, anio_nacimiento: anio ? Number(anio) : null }); onClose() }
       }}
     >
-      <input className="input !w-16" type="number" min={0} placeholder="N°" value={numero} onChange={(e) => setNumero(e.target.value)} />
+      <input className="input !w-16" type="number" min={0} max={999} placeholder="N°" title="Número de juego (opcional ahora; se exige antes de iniciar)" value={numero} onChange={(e) => setNumero(e.target.value)} />
       <input className="input !w-40 flex-1" placeholder="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} autoFocus />
       <input className="input !w-28" type="number" placeholder={lado.limita_anio ? `Año ≤ ${lado.anio_minimo}` : 'Año nac.'} value={anio} onChange={(e) => setAnio(e.target.value)} />
       <input className="input !w-28" placeholder="Documento" value={documento} onChange={(e) => setDocumento(e.target.value)} />
@@ -148,14 +165,16 @@ interface PanelProps {
   onTiempoMuerto: () => void
   onEvento: (tipo: TipoEvento, equipoId: number, j: JugadorPlanilla | null) => void
   onConvocar: (pjId: number, v: boolean) => void
+  onNumero: (pjId: number, n: number) => void
   onAgregar: (d: object) => void
 }
 
-function PanelEquipo({ p, lado, activo, lectura, tmUsado, onTiempoMuerto, onEvento, onConvocar, onAgregar }: PanelProps) {
+function PanelEquipo({ p, lado, activo, lectura, tmUsado, onTiempoMuerto, onEvento, onConvocar, onNumero, onAgregar }: PanelProps) {
   const [editando, setEditando] = useState(false)
   const [nuevo, setNuevo] = useState(false)
   const faltas = lado.faltas[String(p.periodo)] ?? 0
   const limite = faltas >= p.limite_faltas
+  const numerable = !lectura && p.estado !== 'finalizado' && (p.estado === 'programado' || editando)
   const lista = editando ? lado.jugadores : lado.jugadores.filter((j) => j.convocado || j.tarjetas_pendientes)
   const btn = 'flex h-11 w-full items-center justify-center rounded-md text-sm font-bold transition active:scale-90 disabled:opacity-25 sm:h-9 sm:w-9'
 
@@ -175,7 +194,9 @@ function PanelEquipo({ p, lado, activo, lectura, tmUsado, onTiempoMuerto, onEven
             {editando && (
               <input type="checkbox" className="h-5 w-5 accent-emerald-600" checked={j.convocado} disabled={!!j.tarjetas_pendientes} title={j.tarjetas_pendientes ? 'Tiene tarjetas pendientes de pago' : ''} onChange={(e) => onConvocar(j.id, e.target.checked)} />
             )}
-            <span className="w-8 text-center text-lg font-extrabold text-emerald-700">{j.numero}</span>
+            {numerable
+              ? <NumeroJuego valor={j.numero} onGuardar={(n) => onNumero(j.id, n)} />
+              : <span className="w-8 text-center text-lg font-extrabold text-emerald-700">{j.numero ?? '—'}</span>}
             <span className={clsx('min-w-[100px] flex-1 font-medium', j.fuera && 'text-slate-400 line-through')}>
               {j.nombre}
               <span className="ml-1 inline-flex gap-1 align-middle">
@@ -327,10 +348,16 @@ export default function PartidoLivePage() {
     onError: errorToast,
   })
 
+  const numerar = useMutation({
+    mutationFn: async ({ pjId, n }: { pjId: number; n: number }) => enviarAccion(id, 'PATCH', `planilla/${pjId}`, { numero: n }, 'Número de juego'),
+    onSuccess: tras,
+    onError: (e) => { errorToast(e); qc.invalidateQueries({ queryKey: key }) },
+  })
+
   const evento = useMutation({
     mutationFn: async (v: { tipo: TipoEvento; equipoId: number; j: JugadorPlanilla | null; equipo: string }) =>
       enviarAccion(id, 'POST', 'eventos', { tipo: v.tipo, equipo_id: v.equipoId, pj_id: v.j?.id ?? null },
-        `${EVENTO[v.tipo].nombre}${v.j ? ` #${v.j.numero} ${v.j.nombre}` : ''} (${v.equipo})`),
+        `${EVENTO[v.tipo].nombre}${v.j ? ` ${etq(v.j.numero, v.j.nombre)}` : ''} (${v.equipo})`),
     onSuccess: (r, v) => {
       tras(r)
       const d = r.detalle
@@ -339,7 +366,7 @@ export default function PartidoLivePage() {
         (t) => (
           <div className={clsx('flex items-center gap-3 rounded-lg bg-slate-900 px-4 py-2 text-white shadow-lg', t.visible ? 'animate-pulse' : '')}>
             <span>
-              {EVENTO[v.tipo].icono} {EVENTO[v.tipo].nombre}{v.j ? ` — #${v.j.numero} ${v.j.nombre}` : ''}
+              {EVENTO[v.tipo].icono} {EVENTO[v.tipo].nombre}{v.j ? ` — ${etq(v.j.numero, v.j.nombre)}` : ''}
               {ult ? ` (${fmtTiempo(ult.segundo)})` : ' · guardado en el teléfono'}
             </span>
             <button className="rounded bg-white/20 px-2 py-0.5 text-sm font-semibold hover:bg-white/30"
@@ -377,6 +404,9 @@ export default function PartidoLivePage() {
   const sinTiempo = restante <= 0
   const ultimoTiempo = p.periodo >= p.num_tiempos
   const pendiente = accion.isPending || evento.isPending
+  // Antes de iniciar, todos los convocados deben tener su número de juego (se carga en cada partido).
+  const sinNumero = [p.local, p.visitante].flatMap((l) => l.jugadores.filter((j) => j.convocado && j.numero == null))
+  const faltanNumeros = p.estado === 'programado' && sinNumero.length > 0
 
   // Reglas AMF: el servidor genera la azul automática (5.ª falta, 2.ª amarilla) y bloquea al jugador fuera;
   // aquí solo avisamos al planillero de lo que acaba de pasar.
@@ -389,9 +419,9 @@ export default function PartidoLivePage() {
         if (j && nj) {
           if (nj.fuera && !j.fuera) {
             const porque = tipo === 'falta' ? '5.ª falta personal: tarjeta azul' : tipo === 'amarilla' ? '2.ª amarilla: tarjeta azul' : tipo === 'roja' ? 'tarjeta roja' : 'tarjeta azul'
-            toast(`#${j.numero} ${j.nombre} sale del partido (${porque}).${tipo === 'roja' ? '' : ' Sustitución obligatoria.'}`, { icon: '🟦', duration: 8000 })
+            toast(`${etq(j.numero, j.nombre)} sale del partido (${porque}).${tipo === 'roja' ? '' : ' Sustitución obligatoria.'}`, { icon: '🟦', duration: 8000 })
           } else if (tipo === 'falta' && nj.faltas === 4) {
-            toast(`#${j.numero} ${j.nombre} lleva 4 faltas: la próxima es azul y sale del partido`, { icon: '⚠️', duration: 6000 })
+            toast(`${etq(j.numero, j.nombre)} lleva 4 faltas: la próxima es azul y sale del partido`, { icon: '⚠️', duration: 6000 })
           }
         }
         if (tipo === 'falta') {
@@ -463,7 +493,7 @@ export default function PartidoLivePage() {
 
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {puedeOperar && p.estado === 'programado' && (
-            <button className="btn btn-pri !px-8 !py-3 !text-lg" disabled={pendiente} onClick={() => accion.mutate({ ruta: 'iniciar' })}><Play size={22} /> Iniciar partido</button>
+            <button className="btn btn-pri !px-8 !py-3 !text-lg" disabled={pendiente || faltanNumeros} onClick={() => accion.mutate({ ruta: 'iniciar' })}><Play size={22} /> Iniciar partido</button>
           )}
           {puedeOperar && enJuego && p.corriendo && (
             <button className="btn btn-del !px-8 !py-3 !text-lg" disabled={pendiente} onClick={() => accion.mutate({ ruta: 'pausar' })}><Pause size={22} /> Parar</button>
@@ -497,7 +527,9 @@ export default function PartidoLivePage() {
           )}
         </div>
         {!puedeOperar && <p className="mt-3 text-center text-sm text-slate-400">Vista de solo lectura.</p>}
-        {puedeOperar && p.estado === 'programado' && <p className="mt-3 text-center text-sm text-slate-400">Revisa la planilla y pulsa <b>Iniciar partido</b>. Los goles, tarjetas y faltas se habilitan al iniciar.</p>}
+        {puedeOperar && p.estado === 'programado' && (faltanNumeros
+          ? <p className="mt-3 text-center text-sm font-semibold text-amber-300">Falta el número de juego de {sinNumero.length} jugador{sinNumero.length > 1 ? 'es' : ''}: escríbelo en el recuadro amarillo junto a cada nombre. Desmarca (Editar planilla) a quien no vaya a jugar.</p>
+          : <p className="mt-3 text-center text-sm text-slate-400">Revisa la planilla y pulsa <b>Iniciar partido</b>. Los goles, tarjetas y faltas se habilitan al iniciar.</p>)}
       </div>
 
       {/* Jugadores con tarjetas sin pagar: se informa en el siguiente partido y no pueden jugar hasta que se paguen */}
@@ -510,7 +542,7 @@ export default function PartidoLivePage() {
             <ul className="mt-1 list-disc pl-5">
               {bloq.map(({ l, j }) => {
                 const t = j.tarjetas_pendientes!
-                return <li key={j.id}><b>#{j.numero} {j.nombre}</b> ({l.nombre}): {textoTarjetas(t)} · debe {fmtMoneda(t.valor)}</li>
+                return <li key={j.id}><b>{etq(j.numero, j.nombre)}</b> ({l.nombre}): {textoTarjetas(t)} · debe {fmtMoneda(t.valor)}</li>
               })}
             </ul>
             <p className="mt-1 text-xs">Quedan habilitados cuando el administrador marque la tarjeta como pagada.</p>
@@ -526,6 +558,7 @@ export default function PartidoLivePage() {
             tmUsado={!!l.tiempos_muertos[String(p.periodo)]} onTiempoMuerto={() => registrar('tiempo_muerto', l.id, null)}
             onEvento={registrar}
             onConvocar={(pjId, v) => convocar.mutate({ pjId, v })}
+            onNumero={(pjId, n) => numerar.mutate({ pjId, n })}
             onAgregar={(d) => {
               if (off.sinConexion || off.cola.length) return toast.error('Para agregar un jugador nuevo necesitas conexión. Sin señal solo puedes convocar a los ya inscritos.')
               agregar.mutate(d)
@@ -563,7 +596,7 @@ export default function PartidoLivePage() {
               <div key={ev.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2 text-sm">
                 <span className="w-20 shrink-0 font-mono text-slate-500">{ev.periodo}T {fmtTiempo(ev.segundo)}{ev.accion && <span title="Guardado en el teléfono, pendiente de enviar"> ⏳</span>}</span>
                 <span className="font-medium sm:w-56">{EVENTO[ev.tipo].icono} {EVENTO[ev.tipo].nombre}{ev.motivo && <span className="ml-1 text-xs font-normal text-slate-500">({MOTIVO[ev.motivo]})</span>}</span>
-                <span className="order-3 basis-full sm:order-none sm:basis-auto sm:flex-1">{ev.nombre ? `#${ev.numero} ${ev.nombre}` : '(equipo)'} <span className="text-slate-400">— {equipo}</span></span>
+                <span className="order-3 basis-full sm:order-none sm:basis-auto sm:flex-1">{ev.nombre ? `${etq(ev.numero, ev.nombre)}` : '(equipo)'} <span className="text-slate-400">— {equipo}</span></span>
                 {!fin && puedeOperar && !ev.motivo && (
                   <button title="Eliminar evento" className="order-2 ml-auto flex h-10 w-10 items-center justify-center rounded text-red-500 hover:bg-red-50 sm:order-none sm:h-8 sm:w-8"
                     onClick={() => confirm('¿Eliminar este evento?') && deshacer.mutate(ev)}><X size={16} /></button>

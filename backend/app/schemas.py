@@ -67,7 +67,7 @@ class EquipoIn(In):
 
 
 class JugadorIn(In):
-    numero: int = Field(ge=0, le=999)
+    numero: int | None = Field(None, ge=0, le=999)  # opcional: el número se asigna en cada partido
     nombre: str = Field(min_length=1, max_length=120)
     documento: str = Field("", max_length=40)
     anio_nacimiento: int | None = Field(None, ge=1900, le=2100)
@@ -106,7 +106,15 @@ class ComentariosIn(In):
 
 
 class ConvocadoIn(In):
-    convocado: bool
+    """Cambio en la planilla de un partido: convocar o no al jugador y/o asignarle su número de juego."""
+    convocado: bool | None = None
+    numero: int | None = Field(None, ge=0, le=999)
+
+    @model_validator(mode="after")
+    def _algo_que_cambiar(self):
+        if self.convocado is None and self.numero is None:
+            raise ValueError("Indica si el jugador está convocado o su número de juego")
+        return self
 
 
 class PlanillaJugadorIn(JugadorIn):

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Printer } from 'lucide-react'
 import { api, fmtFecha, fmtTiempo } from '../api/client'
 import { EVENTO, MOTIVO } from '../eventos'
+import { etq } from '../texto'
 import type { LadoPartido, PartidoDetalle } from '../types'
 
 function Planilla({ lado, p }: { lado: LadoPartido; p: PartidoDetalle }) {
@@ -22,7 +23,7 @@ function Planilla({ lado, p }: { lado: LadoPartido; p: PartidoDetalle }) {
         <tbody>
           {jug.map((j) => (
             <tr key={j.id}>
-              <td className={`${celda} text-center`}>{j.numero}</td><td className={celda}>{j.nombre}</td><td className={celda}>{j.documento}</td>
+              <td className={`${celda} text-center`}>{j.numero ?? ''}</td><td className={celda}>{j.nombre}</td><td className={celda}>{j.documento}</td>
               <td className={`${celda} text-center`}>{j.goles || ''}</td><td className={`${celda} text-center`}>{j.amarillas || ''}</td>
               <td className={`${celda} text-center`}>{j.azules || ''}</td><td className={`${celda} text-center`}>{j.rojas || ''}</td>
               <td className={`${celda} text-center`}>{j.faltas || ''}</td><td className={celda} />
@@ -69,7 +70,7 @@ export default function ActaPage() {
               <tr key={ev.id}>
                 <td className={`${celda} text-center`}>{ev.periodo}T {fmtTiempo(ev.segundo)}</td>
                 <td className={celda}>{EVENTO[ev.tipo].icono} {EVENTO[ev.tipo].nombre}{ev.motivo && ` (${MOTIVO[ev.motivo]})`}</td>
-                <td className={celda}>{ev.nombre ? `#${ev.numero} ${ev.nombre}` : ''}</td>
+                <td className={celda}>{ev.nombre ? `${etq(ev.numero, ev.nombre)}` : ''}</td>
                 <td className={celda}>{ev.equipo_id === p.local.id ? p.local.nombre : p.visitante.nombre}</td>
               </tr>
             ))}

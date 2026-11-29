@@ -13,12 +13,11 @@ import { partidoOrdinal } from '../texto'
 
 function FilaJugador({ j, puedeEditar, onChange }: { j: Jugador; puedeEditar: boolean; onChange: () => void }) {
   const [edit, setEdit] = useState(false)
-  const [numero, setNumero] = useState(String(j.numero))
   const [nombre, setNombre] = useState(j.nombre)
   const [documento, setDocumento] = useState(j.documento)
   const [anio, setAnio] = useState(j.anio_nacimiento ? String(j.anio_nacimiento) : '')
   const guardar = useMutation({
-    mutationFn: () => api.put(`/jugadores/${j.id}`, { numero: Number(numero), nombre, documento, anio_nacimiento: anio ? Number(anio) : null }),
+    mutationFn: () => api.put(`/jugadores/${j.id}`, { nombre, documento, anio_nacimiento: anio ? Number(anio) : null }),
     onSuccess: () => { setEdit(false); onChange() },
     onError: errorToast,
   })
@@ -31,9 +30,8 @@ function FilaJugador({ j, puedeEditar, onChange }: { j: Jugador; puedeEditar: bo
   if (edit)
     return (
       <tr className="bg-amber-50">
-        <td colSpan={5} className="p-2">
+        <td colSpan={4} className="p-2">
           <div className="flex flex-wrap items-end gap-2">
-            <div className="w-16"><label className="lbl">N°</label><input className="input" type="number" value={numero} onChange={(e) => setNumero(e.target.value)} /></div>
             <div className="min-w-[160px] flex-1"><label className="lbl">Nombre</label><input className="input" value={nombre} onChange={(e) => setNombre(e.target.value)} /></div>
             <div className="w-24"><label className="lbl">Año nac.</label><input className="input" type="number" placeholder="Año" value={anio} onChange={(e) => setAnio(e.target.value)} /></div>
             <div className="min-w-[120px] flex-1"><label className="lbl">Documento</label><input className="input" value={documento} onChange={(e) => setDocumento(e.target.value)} /></div>
@@ -45,7 +43,6 @@ function FilaJugador({ j, puedeEditar, onChange }: { j: Jugador; puedeEditar: bo
     )
   return (
     <tr className="border-t border-slate-100">
-      <td className="p-2 text-center font-bold text-emerald-700">{j.numero}</td>
       <td className="p-2">
         {j.nombre}
         <div className="text-xs text-slate-500 sm:hidden">{j.anio_nacimiento ?? '—'}{j.documento && ` · ${j.documento}`}</div>
@@ -158,7 +155,6 @@ function Detalle({ id, onDeleted }: { id: number; onDeleted: () => void }) {
     qc.invalidateQueries({ queryKey: ['equipo', id] })
     qc.invalidateQueries({ queryKey: ['equipos'] })
   }
-  const [numero, setNumero] = useState('')
   const [nombre, setNombre] = useState('')
   const [documento, setDocumento] = useState('')
   const [anio, setAnio] = useState('')
@@ -167,8 +163,8 @@ function Detalle({ id, onDeleted }: { id: number; onDeleted: () => void }) {
   const { data: categorias = [] } = useCategorias()
 
   const addJ = useMutation({
-    mutationFn: () => api.post(`/equipos/${id}/jugadores`, { numero: Number(numero === '' ? siguienteNumero : numero), nombre, documento, anio_nacimiento: anio ? Number(anio) : null }),
-    onSuccess: () => { setNumero(''); setNombre(''); setDocumento(''); setAnio(''); refrescar(); document.getElementById('jug-nombre')?.focus() },
+    mutationFn: () => api.post(`/equipos/${id}/jugadores`, { nombre, documento, anio_nacimiento: anio ? Number(anio) : null }),
+    onSuccess: () => { setNombre(''); setDocumento(''); setAnio(''); refrescar(); document.getElementById('jug-nombre')?.focus() },
     onError: errorToast,
   })
   const saveEq = useMutation({
@@ -194,7 +190,6 @@ function Detalle({ id, onDeleted }: { id: number; onDeleted: () => void }) {
   const cierre = e.cierre_planilla_partido ?? 1
   const lleno = jugadores.length >= maximo
   const puedeEditar = !!e.puede_editar_plantel
-  const siguienteNumero = Math.max(0, ...jugadores.map((j) => j.numero)) + 1
 
   return (
     <div className="card space-y-4">
@@ -264,9 +259,6 @@ function Detalle({ id, onDeleted }: { id: number; onDeleted: () => void }) {
           className="flex flex-wrap items-end gap-2 rounded-lg bg-emerald-50 p-3"
           onSubmit={(ev) => { ev.preventDefault(); if (nombre) addJ.mutate() }}
         >
-          <div className="w-20"><label className="lbl">N°</label>
-            <input className="input" type="number" min={0} value={numero} placeholder={String(siguienteNumero)} onChange={(x) => setNumero(x.target.value)} />
-          </div>
           <div className="min-w-[160px] flex-1"><label className="lbl">Nombre del jugador</label>
             <input id="jug-nombre" className="input" value={nombre} onChange={(x) => setNombre(x.target.value)} />
           </div>
@@ -290,7 +282,7 @@ function Detalle({ id, onDeleted }: { id: number; onDeleted: () => void }) {
 
       <table className="w-full text-sm">
         <thead className="text-left text-xs text-slate-500">
-          <tr><th className="w-16 p-2 text-center">N°</th><th className="p-2">Jugador</th><th className="hidden p-2 sm:table-cell">Año nac.</th><th className="hidden p-2 sm:table-cell">Documento</th><th /></tr>
+          <tr><th className="p-2">Jugador</th><th className="hidden p-2 sm:table-cell">Año nac.</th><th className="hidden p-2 sm:table-cell">Documento</th><th /></tr>
         </thead>
         <tbody>
           {jugadores.map((j) => <FilaJugador key={j.id} j={j} puedeEditar={puedeEditar} onChange={refrescar} />)}

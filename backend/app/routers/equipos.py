@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.delegados import crear_delegado, datos_delegados, delegados_por_equipo, nombre_delegado, vincular_delegado
 from app.deps import ambito_actual, equipos_de, solo_admin, usuario_actual
-from app.models import Categoria, Config, Equipo, Jugador, Partido, PartidoJugador, Usuario
+from app.models import SIN_NUMERO, Categoria, Config, Equipo, Jugador, Partido, PartidoJugador, Usuario, numero_visible
 from app.routers.categorias import incumplen, validar_anio, validar_grupo
 from app.schemas import DelegadoNuevo, EquipoIn, JugadorIn
 
@@ -62,7 +62,7 @@ async def autorizar_plantel(db: AsyncSession, u: Usuario, equipo_id: int) -> Non
 
 def _jugador(j: Jugador) -> dict:
     return {
-        "id": j.id, "equipo_id": j.equipo_id, "numero": j.numero, "nombre": j.nombre,
+        "id": j.id, "equipo_id": j.equipo_id, "numero": numero_visible(j.numero), "nombre": j.nombre,
         "documento": j.documento, "anio_nacimiento": j.anio_nacimiento,
     }
 
@@ -109,12 +109,14 @@ async def _categoria(db: AsyncSession, categoria_id: int | None) -> Categoria | 
 
 async def _jugadores_activos(db: AsyncSession, equipo_id: int) -> list[Jugador]:
     r = await db.execute(
-        select(Jugador).where(Jugador.equipo_id == equipo_id, Jugador.activo).order_by(Jugador.numero)
+        select(Jugador).where(Jugador.equipo_id == equipo_id, Jugador.activo).order_by(Jugador.numero < 0, Jugador.numero, Jugador.nombre)
     )
     return list(r.scalars())
 
 
-async def _validar_numero(db: AsyncSession, equipo_id: int, numero: int, excepto: int | None = None):
+async def _validar_numero(db: AsyncSession, equipo_id: int, numero: int | None, excepto: int | None = None):
+    if numero is None:
+        return
     q = select(Jugador.id).where(Jugador.equipo_id == equipo_id, Jugador.numero == numero, Jugador.activo)
     if excepto:
         q = q.where(Jugador.id != excepto)
@@ -269,7 +271,9 @@ async def crear_jugador(
     e = await _get_equipo(db, equipo_id)
     await autorizar_plantel(db, u, equipo_id)
     await validar_jugador_nuevo(db, e, data)
-    j = Jugador(equipo_id=equipo_id, **data.model_dump())
+    datos = data.model_dump()
+    datos["numero"] = SIN_NUMERO if datos["numero"] is None else datos["numero"]
+    j = Jugador(equipo_id=equipo_id, **datos)
     db.add(j)
     await db.commit()
     return _jugador(j)
@@ -285,6 +289,8 @@ async def editar_jugador(
     await autorizar_plantel(db, u, j.equipo_id)
     await validar_jugador_nuevo(db, await _get_equipo(db, j.equipo_id), data, excepto=j.id, contar=False)
     for k, v in data.model_dump().items():
+        if k == "numero" and v is None:
+            continue  # sin número en el formulario: se conserva el que tuviera
         setattr(j, k, v)
     await db.commit()
     return _jugador(j)

@@ -11,3 +11,6 @@ export function textoTarjetas(t: { amarillas: number; azules: number; rojas: num
     t.rojas && `${t.rojas} roja${t.rojas > 1 ? 's' : ''}`,
   ].filter(Boolean).join(' y ')
 }
+
+/** «#7 Ana» o solo «Ana» si todavía no tiene número de juego. */
+export const etq = (numero: number | null | undefined, nombre: string) => (numero != null ? `#${numero} ${nombre}` : nombre)

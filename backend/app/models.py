@@ -7,6 +7,14 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
 
+# El número de camiseta no se inscribe con el jugador: se carga en la planilla de cada partido.
+# Se guarda -1 cuando aún no tiene número (así no hay que alterar las tablas existentes) y la API lo muestra como null.
+SIN_NUMERO = -1
+
+
+def numero_visible(n: int | None) -> int | None:
+    return None if n is None or n < 0 else n
+
 
 def utcnow() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)

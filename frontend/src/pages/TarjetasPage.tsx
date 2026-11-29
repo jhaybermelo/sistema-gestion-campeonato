@@ -10,7 +10,7 @@ import type { TarjetaFila } from '../types'
 
 type Estado = 'pendientes' | 'pagadas' | 'todas'
 
-interface Grupo { jugadorId: number; numero: number; nombre: string; equipo: string; categoria: string | null; filas: TarjetaFila[] }
+interface Grupo { jugadorId: number; numero: number | null; nombre: string; equipo: string; categoria: string | null; filas: TarjetaFila[] }
 
 /** Solo administradores: jugadores con tarjetas amarillas, azules y rojas, y su pago. */
 export default function TarjetasPage() {
@@ -42,7 +42,7 @@ export default function TarjetasPage() {
     g.filas.push(f)
     grupos.set(f.jugador_id, g)
   }
-  const lista = [...grupos.values()].sort((a, b) => a.equipo.localeCompare(b.equipo) || a.numero - b.numero)
+  const lista = [...grupos.values()].sort((a, b) => a.equipo.localeCompare(b.equipo) || (a.numero ?? 9999) - (b.numero ?? 9999) || a.nombre.localeCompare(b.nombre))
 
   const pendiente = visibles.filter((f) => !f.pagada).reduce((s, f) => s + f.valor, 0)
   const pagado = visibles.filter((f) => f.pagada).reduce((s, f) => s + f.valor, 0)
@@ -106,7 +106,7 @@ export default function TarjetasPage() {
             <div key={g.jugadorId} className="card">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="font-bold"><span className="mr-1 text-emerald-700">#{g.numero}</span>{g.nombre}</div>
+                  <div className="font-bold">{g.numero != null && <span className="mr-1 text-emerald-700">#{g.numero}</span>}{g.nombre}</div>
                   <div className="text-xs text-slate-500">{g.equipo}{g.categoria && ` · ${g.categoria}`}</div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

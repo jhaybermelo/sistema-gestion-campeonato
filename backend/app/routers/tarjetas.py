@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import reloj
 from app.database import get_db
 from app.deps import equipos_de, solo_admin, usuario_actual
-from app.models import Categoria, Equipo, Evento, Partido, PartidoJugador, Usuario
+from app.models import Categoria, Equipo, Evento, Partido, PartidoJugador, Usuario, numero_visible
 
 router = APIRouter(tags=["tarjetas"])
 
@@ -46,7 +46,7 @@ async def _filas(db: AsyncSession, q) -> list[dict]:
             "periodo": ev.periodo, "segundo": ev.segundo,
             "partido_id": p.id, "fecha": p.fecha.isoformat(), "fase": p.fase, "partido_estado": p.estado,
             "rival": nombres.get(rival_id, "—"),
-            "jugador_id": pj.jugador_id, "numero": pj.numero, "nombre": pj.nombre, "documento": pj.documento,
+            "jugador_id": pj.jugador_id, "numero": numero_visible(pj.numero), "nombre": pj.nombre, "documento": pj.documento,
             "equipo_id": eq.id, "equipo": eq.nombre,
             "categoria_id": cat.id if cat else None, "categoria": cat.nombre if cat else None,
         })
@@ -101,4 +101,4 @@ async def pendientes(db: AsyncSession = Depends(get_db), u: Usuario = Depends(us
         })
         d[PLURAL[f["tipo"]]] += 1
         d["valor"] += f["valor"]
-    return sorted(por.values(), key=lambda d: (d["equipo"], d["numero"]))
+    return sorted(por.values(), key=lambda d: (d["equipo"], d["numero"] is None, d["numero"] or 0, d["nombre"]))

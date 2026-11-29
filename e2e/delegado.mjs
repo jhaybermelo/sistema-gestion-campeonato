@@ -95,6 +95,10 @@ const errores = []
 
   // el administrador inicia el partido de Halcones -> se cierra la planilla
   const part = (await llamar('GET', '/partidos', null, T)).find((p) => p.fase === 'grupos')
+  // los números de juego se cargan en la planilla del partido (no se inscriben con el jugador)
+  const dp = await llamar('GET', `/partidos/${part.id}`, null, T)
+  let nn = 1
+  for (const j of [...dp.local.jugadores, ...dp.visitante.jugadores]) await llamar('PATCH', `/partidos/${part.id}/planilla/${j.id}`, { numero: nn++ }, T)
   await llamar('POST', `/partidos/${part.id}/iniciar`, null, T)
   await page.goto(BASE + '/equipos')
   await page.getByRole('button', { name: /Halcones/ }).first().click()
