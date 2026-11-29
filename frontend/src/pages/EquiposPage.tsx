@@ -163,7 +163,7 @@ function Detalle({ id, onDeleted }: { id: number; onDeleted: () => void }) {
   const [documento, setDocumento] = useState('')
   const [anio, setAnio] = useState('')
   const [editEq, setEditEq] = useState(false)
-  const [eq, setEq] = useState({ nombre: '', delegado: '', telefono: '', categoria_id: '' })
+  const [eq, setEq] = useState({ nombre: '', delegado: '', telefono: '', categoria_id: '', grupo: '' })
   const { data: categorias = [] } = useCategorias()
 
   const addJ = useMutation({
@@ -172,12 +172,12 @@ function Detalle({ id, onDeleted }: { id: number; onDeleted: () => void }) {
     onError: errorToast,
   })
   const saveEq = useMutation({
-    mutationFn: () => api.put(`/equipos/${id}`, { ...eq, categoria_id: eq.categoria_id ? Number(eq.categoria_id) : null, activo: e?.activo ?? true }),
+    mutationFn: () => api.put(`/equipos/${id}`, { ...eq, categoria_id: eq.categoria_id ? Number(eq.categoria_id) : null, grupo: eq.grupo || null, activo: e?.activo ?? true }),
     onSuccess: () => { setEditEq(false); refrescar(); toast.success('Equipo actualizado') },
     onError: errorToast,
   })
   const toggleActivo = useMutation({
-    mutationFn: () => api.put(`/equipos/${id}`, { nombre: e!.nombre, delegado: e!.delegado, telefono: e!.telefono, categoria_id: e!.categoria_id, activo: !e!.activo }),
+    mutationFn: () => api.put(`/equipos/${id}`, { nombre: e!.nombre, delegado: e!.delegado_texto, telefono: e!.telefono, categoria_id: e!.categoria_id, grupo: e!.grupo, activo: !e!.activo }),
     onSuccess: refrescar,
     onError: errorToast,
   })
@@ -203,13 +203,21 @@ function Detalle({ id, onDeleted }: { id: number; onDeleted: () => void }) {
           <div><label className="lbl">Nombre</label><input className="input" value={eq.nombre} onChange={(x) => setEq({ ...eq, nombre: x.target.value })} /></div>
           <div><label className="lbl">Teléfono</label><input className="input" value={eq.telefono} onChange={(x) => setEq({ ...eq, telefono: x.target.value })} /></div>
           <div><label className="lbl">Categoría</label>
-            <select className="input" value={eq.categoria_id} onChange={(x) => setEq({ ...eq, categoria_id: x.target.value })}>
+            <select className="input" value={eq.categoria_id} onChange={(x) => setEq({ ...eq, categoria_id: x.target.value, grupo: '' })}>
               <option value="">Sin categoría</option>
               {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>
           </div>
+          {(categorias.find((c) => String(c.id) === eq.categoria_id)?.num_grupos ?? 1) > 1 && (
+            <div><label className="lbl">Grupo</label>
+              <select className="input" value={eq.grupo} onChange={(x) => setEq({ ...eq, grupo: x.target.value })}>
+                <option value="">Seleccionar grupo…</option>
+                {categorias.find((c) => String(c.id) === eq.categoria_id)?.grupos.map((g) => <option key={g} value={g}>Grupo {g}</option>)}
+              </select>
+            </div>
+          )}
           <div className="flex gap-2 sm:col-span-3">
-            <button className="btn btn-pri" onClick={() => saveEq.mutate()}>Guardar</button>
+            <button className="btn btn-pri" disabled={(categorias.find((c) => String(c.id) === eq.categoria_id)?.num_grupos ?? 1) > 1 && !eq.grupo} onClick={() => saveEq.mutate()}>Guardar</button>
             <button className="btn btn-sec" onClick={() => setEditEq(false)}>Cancelar</button>
           </div>
         </div>
@@ -218,13 +226,13 @@ function Detalle({ id, onDeleted }: { id: number; onDeleted: () => void }) {
           <div>
             <h2 className="text-xl font-bold">{e.nombre} {!e.activo && <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 text-xs">Inactivo</span>}</h2>
             <p className="text-sm text-slate-500">
-              <span className="mr-2 rounded bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">{e.categoria ?? 'Sin categoría'}</span>
+              <span className="mr-2 rounded bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">{e.categoria ?? 'Sin categoría'}{e.grupo && ` · Grupo ${e.grupo}`}</span>
               Delegado: {e.delegado || '—'}{esAdmin && ` · Tel: ${e.telefono || '—'}`}
             </p>
           </div>
           {esAdmin && (
             <div className="flex gap-2">
-              <button className="btn btn-sec" onClick={() => { setEq({ nombre: e.nombre, delegado: e.delegado, telefono: e.telefono, categoria_id: e.categoria_id ? String(e.categoria_id) : '' }); setEditEq(true) }}><Pencil size={14} /> Editar</button>
+              <button className="btn btn-sec" onClick={() => { setEq({ nombre: e.nombre, delegado: e.delegado_texto, telefono: e.telefono, categoria_id: e.categoria_id ? String(e.categoria_id) : '', grupo: e.grupo ?? '' }); setEditEq(true) }}><Pencil size={14} /> Editar</button>
               <button className="btn btn-sec" onClick={() => toggleActivo.mutate()}>{e.activo ? 'Desactivar' : 'Activar'}</button>
               <button className="btn btn-sec btn-icon" title="Eliminar equipo" onClick={() => confirm(`¿Eliminar ${e.nombre}?`) && delEq.mutate()}><Trash2 size={14} /></button>
             </div>
@@ -301,7 +309,7 @@ function ItemEquipo({ e, sel, onSel }: { e: Equipo; sel: boolean; onSel: () => v
     >
       <span>
         <span className="font-medium">{e.nombre}</span>
-        <span className="block text-xs text-slate-400">{e.categoria ?? 'Sin categoría'}</span>
+        <span className="block text-xs text-slate-400">{e.categoria ?? 'Sin categoría'}{e.grupo && ` · Grupo ${e.grupo}`}</span>
       </span>
       <span className="flex items-center gap-1 text-xs text-slate-500">
         {e.planilla_cerrada && <Lock size={12} />}
@@ -318,6 +326,7 @@ export default function EquiposPage() {
   const [sel, setSel] = useState<number | null>(Number(params.get('equipo')) || null)
   const [nombre, setNombre] = useState('')
   const [categoriaId, setCategoriaId] = useState('')
+  const [grupoNuevo, setGrupoNuevo] = useState('')
   const [conDelegado, setConDelegado] = useState(false)
   const [dNombre, setDNombre] = useState('')
   const [dUsuario, setDUsuario] = useState('')
@@ -329,18 +338,19 @@ export default function EquiposPage() {
   })
   const crear = useMutation({
     mutationFn: async () => (await api.post<Equipo>('/equipos', {
-      nombre, categoria_id: categoriaId ? Number(categoriaId) : null,
+      nombre, categoria_id: categoriaId ? Number(categoriaId) : null, grupo: grupoNuevo || null,
       delegado: conDelegado ? dNombre : '',
       usuario_delegado: conDelegado ? { usuario: dUsuario, nombre: dNombre, password: dClave } : undefined,
     })).data,
     onSuccess: (e) => {
       qc.invalidateQueries({ queryKey: ['equipos'] }); qc.invalidateQueries({ queryKey: ['usuarios'] })
-      setNombre(''); setCategoriaId(''); setConDelegado(false); setDNombre(''); setDUsuario(''); setDClave(''); setSel(e.id)
+      setNombre(''); setCategoriaId(''); setGrupoNuevo(''); setConDelegado(false); setDNombre(''); setDUsuario(''); setDClave(''); setSel(e.id)
       toast.success(conDelegado ? 'Equipo y usuario del delegado creados.' : 'Equipo creado. Ahora agrega sus jugadores.')
     },
     onError: errorToast,
   })
 
+  const catElegida = categorias.find((c) => String(c.id) === categoriaId)
   const mios = equipos.filter((e) => e.es_propio)
   const otros = equipos.filter((e) => !e.es_propio)
 
@@ -364,13 +374,22 @@ export default function EquiposPage() {
             )}
             <div>
               <label className="lbl">Categoría</label>
-              <select className="input" value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)}>
+              <select className="input" value={categoriaId} onChange={(e) => { setCategoriaId(e.target.value); setGrupoNuevo('') }}>
                 <option value="">{categorias.length ? 'Seleccionar categoría…' : 'Sin categorías creadas'}</option>
-                {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}{c.limita_anio ? ` (desde ${c.anio_minimo})` : ''}</option>)}
+                {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}{c.limita_anio ? ` (desde ${c.anio_minimo})` : ''}{c.num_grupos > 1 ? ` · ${c.num_grupos} grupos` : ''}</option>)}
               </select>
+              {(catElegida?.num_grupos ?? 1) > 1 && (
+                <div className="mt-2">
+                  <label className="lbl">Grupo</label>
+                  <select className="input" value={grupoNuevo} onChange={(e) => setGrupoNuevo(e.target.value)}>
+                    <option value="">Seleccionar grupo…</option>
+                    {catElegida?.grupos.map((g) => <option key={g} value={g}>Grupo {g}</option>)}
+                  </select>
+                </div>
+              )}
               <Link to="/categorias" className="mt-1 inline-block py-2 text-sm font-medium text-emerald-700 underline">+ Crear o editar categorías</Link>
             </div>
-            <button className="btn btn-pri w-full" disabled={!nombre || (categorias.length > 0 && !categoriaId) || (conDelegado && (!dNombre.trim() || !USUARIO_OK.test(dUsuario) || dClave.length < 8)) || crear.isPending}><Plus size={16} /> Registrar equipo</button>
+            <button className="btn btn-pri w-full" disabled={!nombre || (categorias.length > 0 && !categoriaId) || ((catElegida?.num_grupos ?? 1) > 1 && !grupoNuevo) || (conDelegado && (!dNombre.trim() || !USUARIO_OK.test(dUsuario) || dClave.length < 8)) || crear.isPending}><Plus size={16} /> Registrar equipo</button>
           </form>
         )}
         <div className="card !p-2">

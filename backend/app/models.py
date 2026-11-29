@@ -58,12 +58,15 @@ class Categoria(Base):
     # Si limita_anio está marcado, solo pueden jugar quienes nacieron en anio_minimo o antes.
     limita_anio: Mapped[bool] = mapped_column(Boolean, default=False)
     anio_minimo: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Grupos de la fase de grupos (A, B, C…). 1 = sin grupos: una sola tabla.
+    num_grupos: Mapped[int] = mapped_column(Integer, default=1)
 
 
 class Equipo(Base):
     __tablename__ = "equipos"
     id: Mapped[int] = mapped_column(primary_key=True)
     categoria_id: Mapped[int | None] = mapped_column(ForeignKey("categorias.id"), nullable=True)
+    grupo: Mapped[str | None] = mapped_column(String(2), nullable=True)  # letra del grupo dentro de su categoría
     nombre: Mapped[str] = mapped_column(String(100), unique=True)
     delegado: Mapped[str] = mapped_column(String(100), default="")
     telefono: Mapped[str] = mapped_column(String(40), default="")

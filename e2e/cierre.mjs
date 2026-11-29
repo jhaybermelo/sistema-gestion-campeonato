@@ -63,6 +63,7 @@ await ctx.close()
 await llamar('PUT', '/config', { ...(await llamar('GET', '/config', null, T)), fases: undefined, cierre_planilla_partido: 0 }, T)
 ;[ctx, pd] = await abrir(dT)
 await pd.goto(BASE + '/mi-equipo'); await pd.getByText('Mi planilla').waitFor()
+await pd.getByText('Abierta: no se cierra automáticamente.').waitFor({ timeout: 8000 }).catch(() => {})
 ok(await pd.getByText('Abierta: no se cierra automáticamente.').count() === 1, 'con 0 dice "Abierta: no se cierra automáticamente."')
 await ctx.close()
 

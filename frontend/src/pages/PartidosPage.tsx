@@ -19,7 +19,8 @@ function NuevoPartido({ onClose }: { onClose: () => void }) {
   })
   const activos = equipos.filter((e) => e.activo)
   const [local, setLocal] = useState('')
-  const catLocal = activos.find((e) => String(e.id) === local)?.categoria_id
+  const eqLocal = activos.find((e) => String(e.id) === local)
+  const catLocal = eqLocal?.categoria_id
   const [visit, setVisit] = useState('')
   const [fecha, setFecha] = useState(new Date().toLocaleDateString('en-CA'))
   const [hora, setHora] = useState('')
@@ -73,7 +74,7 @@ function NuevoPartido({ onClose }: { onClose: () => void }) {
               <select className="input" value={local} onChange={(e) => { setLocal(e.target.value); setVisit('') }} autoFocus>
                 <option value="">Seleccionar…</option>
                 {activos.filter((e) => String(e.id) !== visit).map((e) => (
-                  <option key={e.id} value={e.id}>{e.nombre}{e.categoria ? ` — ${e.categoria}` : ''}</option>
+                  <option key={e.id} value={e.id}>{e.nombre}{e.categoria ? ` — ${e.categoria}` : ''}{e.grupo ? ` · Grupo ${e.grupo}` : ''}</option>
                 ))}
               </select>
               {local && <p className="mt-1 text-xs text-slate-500">{nJ(local)} jugadores se cargarán solos</p>}
@@ -82,12 +83,12 @@ function NuevoPartido({ onClose }: { onClose: () => void }) {
               <label className="lbl">Equipo visitante</label>
               <select className="input" value={visit} onChange={(e) => setVisit(e.target.value)}>
                 <option value="">Seleccionar…</option>
-                {activos.filter((e) => String(e.id) !== local && (!local || e.categoria_id === catLocal)).map((e) => (
-                  <option key={e.id} value={e.id}>{e.nombre}{e.categoria ? ` — ${e.categoria}` : ''}</option>
+                {activos.filter((e) => String(e.id) !== local && (!local || (e.categoria_id === catLocal && (fase !== 'grupos' || !eqLocal?.grupo || e.grupo === eqLocal.grupo)))).map((e) => (
+                  <option key={e.id} value={e.id}>{e.nombre}{e.categoria ? ` — ${e.categoria}` : ''}{e.grupo ? ` · Grupo ${e.grupo}` : ''}</option>
                 ))}
               </select>
               {visit && <p className="mt-1 text-xs text-slate-500">{nJ(visit)} jugadores se cargarán solos</p>}
-              {local && <p className="mt-1 text-xs text-emerald-700">Solo se muestran rivales de la misma categoría.</p>}
+              {local && <p className="mt-1 text-xs text-emerald-700">{fase === 'grupos' && eqLocal?.grupo ? `Fase de grupos: solo rivales del Grupo ${eqLocal.grupo}.` : 'Solo se muestran rivales de la misma categoría.'}</p>}
             </div>
             <div>
               <label className="lbl">Fecha</label>
@@ -103,7 +104,7 @@ function NuevoPartido({ onClose }: { onClose: () => void }) {
             </div>
             <div>
               <label className="lbl">Fase del campeonato</label>
-              <select className="input" value={fase} onChange={(e) => setFase(e.target.value)}>
+              <select className="input" value={fase} onChange={(e) => { setFase(e.target.value); setVisit('') }}>
                 {(cfg?.fases ?? [{ id: 'grupos', nombre: 'Fase de grupos' }]).map((f) => <option key={f.id} value={f.id}>{f.nombre}</option>)}
               </select>
             </div>
@@ -136,7 +137,7 @@ function Tarjeta({ p, mio, onDelete }: { p: PartidoResumen; mio?: boolean; onDel
         </div>
         {mio && <div className="mt-1 text-center"><span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">TU EQUIPO</span></div>}
         <div className="mt-1 text-center text-xs text-slate-500">
-          {p.categoria && <b>{p.categoria} · </b>}<b>{p.fase_nombre}</b> · {fmtFecha(p.fecha)} {p.hora ?? ''} {p.cancha && `· ${p.cancha}`} {p.jornada && `· ${p.jornada}`}
+          {p.categoria && <b>{p.categoria} · </b>}<b>{p.fase_nombre}{p.grupo && ` · Grupo ${p.grupo}`}</b> · {fmtFecha(p.fecha)} {p.hora ?? ''} {p.cancha && `· ${p.cancha}`} {p.jornada && `· ${p.jornada}`}
         </div>
       </Link>
       <span className={clsx('rounded-full px-3 py-1 text-xs font-semibold',

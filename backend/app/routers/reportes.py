@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.deps import ambito_actual, solo_admin
 from app.fases import FASES, NOMBRE, desde
-from app.models import Base, Config, Equipo, Evento, Jugador, Partido, PartidoJugador
+from app.models import Base, Categoria, Config, Equipo, Evento, Jugador, Partido, PartidoJugador
 from app.routers.partidos import goles_por_equipo
 from app.schemas import ConfigIn
 
@@ -44,23 +44,42 @@ async def _equipos_en_alcance(db: AsyncSession, amb: set[int] | None, categoria_
 
 @router.get("/tabla")
 async def tabla_posiciones(
-    categoria_id: int | None = None, db: AsyncSession = Depends(get_db), amb: set[int] | None = Depends(ambito_actual)
+    categoria_id: int | None = None, grupo: str | None = None,
+    db: AsyncSession = Depends(get_db), amb: set[int] | None = Depends(ambito_actual),
 ):
+    """Tabla de posiciones POR GRUPO (una sola si la categoría no tiene grupos). Solo cuentan los partidos
+    finalizados de la fase de grupos; los cruces de octavos, cuartos, semifinal y final no suman puntos."""
     cfg = await db.get(Config, 1)
-    equipos = await _equipos_en_alcance(db, amb, categoria_id)
-    t = {i: dict(equipo_id=i, equipo=n, pj=0, pg=0, pe=0, pp=0, gf=0, gc=0, dg=0, pts=0) for i, n in equipos.items()}
-    finalizados = list((await db.execute(select(Partido).where(Partido.estado == "finalizado"))).scalars())
+    q = select(Equipo, Categoria).join(Categoria, Categoria.id == Equipo.categoria_id, isouter=True).where(Equipo.activo)
+    if categoria_id is not None:
+        q = q.where(Equipo.categoria_id == categoria_id)
+    if amb is not None:
+        q = q.where(Equipo.id.in_(amb))
+    if grupo:
+        q = q.where(Equipo.grupo == grupo)
+    t = {}
+    for e, cat in (await db.execute(q)).all():
+        t[e.id] = dict(
+            equipo_id=e.id, equipo=e.nombre, categoria_id=e.categoria_id, categoria=cat.nombre if cat else None,
+            grupo=e.grupo if cat and cat.num_grupos > 1 else None,
+            pj=0, pg=0, pe=0, pp=0, gf=0, gc=0, dg=0, pts=0,
+        )
+    finalizados = list((await db.execute(
+        select(Partido).where(Partido.estado == "finalizado", Partido.fase == "grupos")
+    )).scalars())
     evs = defaultdict(list)
     ids = [p.id for p in finalizados]
     if ids:
-        q = select(Evento).where(Evento.partido_id.in_(ids), Evento.tipo.in_(["gol", "autogol"]))
-        for ev in (await db.execute(q)).scalars():
+        qe = select(Evento).where(Evento.partido_id.in_(ids), Evento.tipo.in_(["gol", "autogol"]))
+        for ev in (await db.execute(qe)).scalars():
             evs[ev.partido_id].append(ev)
     for p in finalizados:
         if p.local_id not in t or p.visitante_id not in t:
             continue
-        a, b = goles_por_equipo(evs[p.id], p.local_id, p.visitante_id)
         L, V = t[p.local_id], t[p.visitante_id]
+        if L["grupo"] != V["grupo"]:
+            continue  # nunca debería ocurrir: la fase de grupos solo enfrenta equipos del mismo grupo
+        a, b = goles_por_equipo(evs[p.id], p.local_id, p.visitante_id)
         L["pj"] += 1; V["pj"] += 1
         L["gf"] += a; L["gc"] += b; V["gf"] += b; V["gc"] += a
         if a > b:
@@ -71,7 +90,7 @@ async def tabla_posiciones(
             L["pe"] += 1; V["pe"] += 1; L["pts"] += cfg.pts_empate; V["pts"] += cfg.pts_empate
     for r in t.values():
         r["dg"] = r["gf"] - r["gc"]
-    return sorted(t.values(), key=lambda r: (-r["pts"], -r["dg"], -r["gf"], r["equipo"]))
+    return sorted(t.values(), key=lambda r: (r["categoria"] or "", r["grupo"] or "", -r["pts"], -r["dg"], -r["gf"], r["equipo"]))
 
 
 @router.get("/estadisticas")

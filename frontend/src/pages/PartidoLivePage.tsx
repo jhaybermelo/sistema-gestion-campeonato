@@ -312,7 +312,7 @@ export default function PartidoLivePage() {
           <div className="text-lg font-bold sm:text-2xl">{p.visitante.nombre}</div>
         </div>
         <div className="mt-2 text-center text-xs text-slate-400">
-          {p.categoria && <b>{p.categoria} · </b>}<b>{p.fase_nombre} · </b>{fmtFecha(p.fecha)} {p.hora ?? ''} {p.cancha && `· ${p.cancha}`} {p.jornada && `· ${p.jornada}`}
+          {p.categoria && <b>{p.categoria} · </b>}<b>{p.fase_nombre}{p.grupo && ` · Grupo ${p.grupo}`} · </b>{fmtFecha(p.fecha)} {p.hora ?? ''} {p.cancha && `· ${p.cancha}`} {p.jornada && `· ${p.jornada}`}
         </div>
         <div className="mt-3 text-center text-sm font-semibold tracking-widest text-emerald-400">{etiquetaPeriodo}</div>
         <div className={clsx('text-center font-mono text-7xl font-extrabold tabular-nums sm:text-8xl', p.corriendo ? 'text-emerald-400' : sinTiempo && enJuego ? 'text-red-500' : 'text-white')}>

@@ -22,7 +22,8 @@ def _migrar(conn):
     """Agrega columnas nuevas a bases de datos ya creadas (sin perder datos)."""
     insp = inspect(conn)
     nuevas = {
-        "equipos": [("categoria_id", "INTEGER REFERENCES categorias(id)")],
+        "categorias": [("num_grupos", "INTEGER NOT NULL DEFAULT 1")],
+        "equipos": [("categoria_id", "INTEGER REFERENCES categorias(id)"), ("grupo", "VARCHAR(2)")],
         "jugadores": [("anio_nacimiento", "INTEGER")],
         "partidos": [
             ("fase", "VARCHAR(20) NOT NULL DEFAULT 'grupos'"),

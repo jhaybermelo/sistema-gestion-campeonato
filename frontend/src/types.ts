@@ -24,6 +24,8 @@ export interface Categoria {
   limita_anio: boolean
   anio_minimo: number | null
   num_equipos: number
+  num_grupos: number
+  grupos: string[]
 }
 
 export interface Jugador {
@@ -45,6 +47,8 @@ export interface Equipo {
   delegados: { id: number; nombre: string; activo: boolean; usuario?: string }[]
   categoria_id: number | null
   categoria: string | null
+  num_grupos: number
+  grupo: string | null
   limita_anio: boolean
   anio_minimo: number | null
   num_jugadores: number
@@ -67,6 +71,7 @@ export interface PartidoResumen {
   periodo: number
   fase: string
   fase_nombre: string
+  grupo: string | null
   categoria_id: number | null
   categoria: string | null
   local_id: number
@@ -128,6 +133,7 @@ export interface PartidoDetalle {
   jornada: string
   fase: string
   fase_nombre: string
+  grupo: string | null
   categoria: string | null
   periodo: number
   num_tiempos: number
@@ -148,6 +154,9 @@ export interface PartidoDetalle {
 export interface FilaTabla {
   equipo_id: number
   equipo: string
+  categoria_id: number | null
+  categoria: string | null
+  grupo: string | null
   pj: number
   pg: number
   pe: number

@@ -43,6 +43,14 @@ Si tu liga usa otra versión, conviene contrastarla.
 
 Las tarjetas automáticas no se borran sueltas: se eliminan quitando la falta o la amarilla que las originó.
 
+## Grupos por categoría
+Al **crear una categoría** se define cuántos grupos tiene (1 a 16: Grupo A, B, C…). Con 1 grupo no hay grupos: una sola tabla.
+- Cada equipo de una categoría con varios grupos **pertenece a un grupo** (se elige al crearlo o editarlo).
+- En la **fase de grupos** solo juegan entre sí equipos del mismo grupo. Los cruces entre grupos son de octavos, cuartos, semifinal…
+- La **tabla de posiciones es por grupo** y solo cuenta la fase de grupos (los cruces no suman puntos). Las posiciones empiezan en 1 en cada grupo.
+- El **goleador es general de la categoría** (mezcla todos los grupos), igual que la valla menos vencida.
+- Un equipo con partidos de la fase de grupos no puede cambiar de grupo; una categoría no puede reducir sus grupos si hay equipos en los que desaparecerían.
+
 ## Fases y rankings
 Cada partido tiene una **fase**: Fase de grupos, Octavos, Cuartos, Semifinal, Tercer puesto o Final.
 En *Ajustes* se elige desde qué fase cuenta cada ranking; cuenta esa fase y las posteriores

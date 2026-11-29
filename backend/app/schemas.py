@@ -37,6 +37,7 @@ class CategoriaIn(In):
     nombre: str = Field(min_length=1, max_length=80)
     limita_anio: bool = False
     anio_minimo: int | None = Field(None, ge=1900, le=2100)
+    num_grupos: int = Field(1, ge=1, le=16)
 
     @model_validator(mode="after")
     def _exige_anio(self):
@@ -55,6 +56,7 @@ class DelegadoNuevo(In):
 class EquipoIn(In):
     nombre: str = Field(min_length=1, max_length=100)
     categoria_id: int | None = None
+    grupo: str | None = Field(None, pattern=r"^[A-Z]$")  # solo si la categoría tiene varios grupos
     delegado: str = Field("", max_length=100)  # texto heredado; el delegado real es un usuario
     usuario_delegado: DelegadoNuevo | None = None  # solo al crear: crea el usuario del delegado a la vez
     telefono: str = Field("", max_length=40)

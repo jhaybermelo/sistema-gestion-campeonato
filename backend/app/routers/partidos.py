@@ -98,6 +98,7 @@ async def detalle(db: AsyncSession, p: Partido) -> dict:
         "hora": p.hora.strftime("%H:%M") if p.hora else None,
         "cancha": p.cancha, "jornada": p.jornada,
         "fase": p.fase, "fase_nombre": NOMBRE.get(p.fase, p.fase),
+        "grupo": equipos[p.local_id].grupo if p.fase == "grupos" and equipos[p.local_id].categoria_id in cats and cats[equipos[p.local_id].categoria_id].num_grupos > 1 else None,
         "categoria": cats[equipos[p.local_id].categoria_id].nombre if equipos[p.local_id].categoria_id in cats else None,
         "periodo": p.periodo, "num_tiempos": p.num_tiempos, "duracion_seg": p.duracion_seg,
         "restante_seg": round(reloj.restante(p), 2), "corriendo": p.corriendo,
@@ -115,6 +116,23 @@ async def detalle(db: AsyncSession, p: Partido) -> dict:
             "periodo": ev.periodo, "segundo": ev.segundo, "motivo": ev.motivo,
         } for ev in evs],
     }
+
+
+async def _verificar_grupos(db: AsyncSession, a: Equipo, b: Equipo, fase: str) -> None:
+    """En la fase de grupos los dos equipos deben ser del mismo grupo (si la categoría tiene varios).
+    Los cruces entre grupos son de octavos, cuartos, semifinal… y no tienen esta restricción."""
+    if fase != "grupos" or a.categoria_id is None:
+        return
+    cat = await db.get(Categoria, a.categoria_id)
+    if not cat or cat.num_grupos <= 1:
+        return
+    if not a.grupo or not b.grupo:
+        raise HTTPException(400, f"En la fase de grupos los dos equipos deben tener grupo asignado ({cat.nombre} tiene {cat.num_grupos} grupos)")
+    if a.grupo != b.grupo:
+        raise HTTPException(
+            400, f"En la fase de grupos los equipos deben ser del mismo grupo ({a.nombre}: Grupo {a.grupo}, {b.nombre}: Grupo {b.grupo}). "
+                 "Para cruces entre grupos elige otra fase (octavos, cuartos, semifinal…)."
+        )
 
 
 async def aplicar_reglas(db: AsyncSession, p: Partido, pj_id: int | None) -> None:
@@ -201,7 +219,9 @@ async def listar_partidos(db: AsyncSession = Depends(get_db), amb: set[int] | No
     partidos = list((await db.execute(select(Partido).order_by(Partido.fecha, Partido.hora, Partido.id))).scalars())
     todos = {e.id: e for e in (await db.execute(select(Equipo))).scalars()}
     nombres = {i: e.nombre for i, e in todos.items()}
-    cats = {c.id: c.nombre for c in (await db.execute(select(Categoria))).scalars()}
+    cats_obj = list((await db.execute(select(Categoria))).scalars())
+    cats = {c.id: c.nombre for c in cats_obj}
+    multi = {c.id for c in cats_obj if c.num_grupos > 1}
     evs = defaultdict(list)
     for ev in (await db.execute(select(Evento).where(Evento.tipo.in_(["gol", "autogol"])))).scalars():
         evs[ev.partido_id].append(ev)
@@ -216,6 +236,7 @@ async def listar_partidos(db: AsyncSession = Depends(get_db), amb: set[int] | No
             "hora": p.hora.strftime("%H:%M") if p.hora else None,
             "cancha": p.cancha, "jornada": p.jornada, "periodo": p.periodo,
             "fase": p.fase, "fase_nombre": NOMBRE.get(p.fase, p.fase),
+            "grupo": todos[p.local_id].grupo if p.fase == "grupos" and p.local_id in todos and todos[p.local_id].categoria_id in multi else None,
             "categoria_id": todos[p.local_id].categoria_id if p.local_id in todos else None,
             "categoria": cats.get(todos[p.local_id].categoria_id) if p.local_id in todos else None,
             "local_id": p.local_id, "local": nombres.get(p.local_id),
@@ -238,6 +259,7 @@ async def crear_partido(data: PartidoIn, db: AsyncSession = Depends(get_db)):
         eqs.append(e)
     if eqs[0].categoria_id != eqs[1].categoria_id:
         raise HTTPException(400, "Los dos equipos deben ser de la misma categoría")
+    await _verificar_grupos(db, eqs[0], eqs[1], data.fase)
     cfg = await db.get(Config, 1)
     p = Partido(
         **data.model_dump(), estado="programado", periodo=1,
@@ -273,6 +295,7 @@ async def obtener_partido(
 @router.put("/partidos/{partido_id}", dependencies=[Depends(solo_admin)])
 async def editar_partido(partido_id: int, data: PartidoEdit, db: AsyncSession = Depends(get_db)):
     p = await _get(db, partido_id)
+    await _verificar_grupos(db, await db.get(Equipo, p.local_id), await db.get(Equipo, p.visitante_id), data.fase)
     for k, v in data.model_dump().items():
         setattr(p, k, v)
     return await _responder(db, p)

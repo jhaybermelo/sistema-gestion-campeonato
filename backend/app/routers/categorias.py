@@ -11,6 +11,23 @@ from app.schemas import CategoriaIn
 router = APIRouter(tags=["categorias"])
 
 
+def letras(n: int) -> list[str]:
+    """Nombres de los grupos: A, B, C…"""
+    return [chr(65 + i) for i in range(n)]
+
+
+def validar_grupo(cat: Categoria | None, grupo: str | None) -> str | None:
+    """Grupo de un equipo según su categoría: sin categoría o con un solo grupo no se usa;
+    con varios grupos es obligatorio y debe existir."""
+    if cat is None or cat.num_grupos <= 1:
+        return None
+    if not grupo:
+        raise HTTPException(400, f"La categoría {cat.nombre} tiene {cat.num_grupos} grupos: elige el grupo del equipo")
+    if grupo not in letras(cat.num_grupos):
+        raise HTTPException(400, f"El grupo {grupo} no existe en {cat.nombre} (grupos: {', '.join(letras(cat.num_grupos))})")
+    return grupo
+
+
 def regla_activa(cat: Categoria | None) -> bool:
     return bool(cat and cat.limita_anio and cat.anio_minimo)
 
@@ -45,7 +62,10 @@ async def incumplen(db: AsyncSession, cat: Categoria, equipo_id: int | None = No
 
 
 def _cat(c: Categoria, n: int = 0) -> dict:
-    return {"id": c.id, "nombre": c.nombre, "limita_anio": c.limita_anio, "anio_minimo": c.anio_minimo, "num_equipos": n}
+    return {
+        "id": c.id, "nombre": c.nombre, "limita_anio": c.limita_anio, "anio_minimo": c.anio_minimo,
+        "num_equipos": n, "num_grupos": c.num_grupos, "grupos": letras(c.num_grupos),
+    }
 
 
 async def _get(db: AsyncSession, cid: int) -> Categoria:
@@ -88,6 +108,17 @@ async def editar(cid: int, data: CategoriaIn, db: AsyncSession = Depends(get_db)
     c = await _get(db, cid)
     await _nombre_libre(db, data.nombre, excepto=cid)
     c.nombre, c.limita_anio, c.anio_minimo = data.nombre, data.limita_anio, data.anio_minimo
+    if data.num_grupos != c.num_grupos:
+        equipos = list((await db.execute(select(Equipo).where(Equipo.categoria_id == cid))).scalars())
+        if data.num_grupos == 1:
+            for e in equipos:
+                e.grupo = None  # una sola tabla: los equipos dejan de tener grupo
+        else:
+            validos = set(letras(data.num_grupos))
+            fuera = [f"{e.nombre} (Grupo {e.grupo})" for e in equipos if e.grupo and e.grupo not in validos]
+            if fuera:
+                raise HTTPException(409, "Estos equipos están en grupos que desaparecerían: " + "; ".join(fuera[:5]) + ". Muévelos de grupo primero.")
+        c.num_grupos = data.num_grupos
     malos = await incumplen(db, c)
     if malos:
         extra = f" y {len(malos) - 5} más" if len(malos) > 5 else ""

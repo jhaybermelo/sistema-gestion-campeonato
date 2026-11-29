@@ -93,6 +93,8 @@ ok(await pd.getByRole('button', { name: 'Cóndores' }).count() === 1, 'como tien
 
 // contenido de "Mi equipo"
 await pd.getByText('Posición en la tabla').waitFor()
+await pd.getByText(/Cerrada: tu equipo ya inició/).waitFor({ timeout: 8000 }).catch(() => {})
+await pd.getByText('Hal3', { exact: true }).waitFor({ timeout: 8000 }).catch(() => {})
 const txt = await pd.locator('main').innerText()
 ok(/1º\s*de 3/.test(txt), 'posición en la tabla: 1º de 3 equipos de su categoría (ganó 2-1)')
 ok(/Mi planilla/.test(txt) && /3\s*\/12 jugadores/.test(txt) && /Cerrada/.test(txt), 'planilla: 3/12 jugadores, cerrada porque ya jugó')
@@ -113,6 +115,7 @@ ok(pd.url().includes('/equipos?equipo='), 'el botón lleva a la planilla del equ
 await pd.goto(BASE + '/mi-equipo')
 await pd.getByRole('button', { name: 'Cóndores' }).click()
 await pd.getByRole('heading', { name: 'Cóndores' }).waitFor()
+await pd.getByText('Abierta: se cierra cuando tu equipo inicie su primer partido.').waitFor({ timeout: 8000 }).catch(() => {})
 ok(await pd.getByText('Abierta: se cierra cuando tu equipo inicie su primer partido.').count() > 0, 'en Cóndores (sin partidos) la planilla está abierta')
 await pd.getByRole('link', { name: /Inscribir \/ editar jugadores/ }).click()
 await pd.locator('#jug-nombre').waitFor()

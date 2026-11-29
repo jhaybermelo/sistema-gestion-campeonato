@@ -54,8 +54,11 @@ export default function MiEquipoPage() {
     mios_p.find((p) => p.estado === 'en_juego') ??
     mios_p.filter((p) => p.estado === 'programado').sort((a, b) => (a.fecha + (a.hora ?? '')).localeCompare(b.fecha + (b.hora ?? '')))[0]
   const jugados = mios_p.filter((p) => p.estado === 'finalizado').sort((a, b) => b.fecha.localeCompare(a.fecha))
-  const pos = tabla.findIndex((f) => f.equipo_id === actualId)
-  const fila = pos >= 0 ? tabla[pos] : undefined
+  // La tabla es por grupo: la posición se cuenta entre los equipos de su mismo grupo.
+  const grupoMio = tabla.find((f) => f.equipo_id === actualId)?.grupo ?? null
+  const tablaGrupo = tabla.filter((f) => (f.grupo ?? null) === grupoMio)
+  const pos = tablaGrupo.findIndex((f) => f.equipo_id === actualId)
+  const fila = pos >= 0 ? tablaGrupo[pos] : undefined
   const miValla = stats?.valla.find((v) => v.equipo_id === actualId)
   const jugadores = eq?.jugadores ?? []
   const goles = new Map((stats?.goleadores ?? []).map((g) => [g.jugador_id, g.goles]))
@@ -75,7 +78,7 @@ export default function MiEquipoPage() {
       <div>
         <h2 className="text-2xl font-extrabold">{mini.nombre}</h2>
         <p className="text-sm text-slate-500">
-          <span className="mr-2 rounded bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">{mini.categoria ?? 'Sin categoría'}</span>
+          <span className="mr-2 rounded bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">{mini.categoria ?? 'Sin categoría'}{mini.grupo && ` · Grupo ${mini.grupo}`}</span>
           Delegado: {eq?.delegado || mini.delegado || '—'}
         </p>
       </div>
@@ -97,7 +100,7 @@ export default function MiEquipoPage() {
           <h3 className="mb-2 flex items-center gap-2 font-bold"><Trophy size={16} /> Posición en la tabla</h3>
           {fila ? (
             <>
-              <div className="text-4xl font-extrabold text-emerald-700">{pos + 1}º <span className="text-base font-semibold text-slate-400">de {tabla.length}</span></div>
+              <div className="text-4xl font-extrabold text-emerald-700">{pos + 1}º <span className="text-base font-semibold text-slate-400">de {tablaGrupo.length}{grupoMio && ` · Grupo ${grupoMio}`}</span></div>
               <div className="mt-2 grid grid-cols-5 gap-1 text-center text-xs">
                 {[['Pts', fila.pts], ['PJ', fila.pj], ['GF', fila.gf], ['GC', fila.gc], ['DG', fila.dg]].map(([k, v]) => (
                   <div key={k} className="rounded bg-slate-50 py-1"><div className="text-slate-400">{k}</div><div className="text-base font-bold">{v}</div></div>

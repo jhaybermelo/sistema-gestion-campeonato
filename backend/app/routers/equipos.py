@@ -6,7 +6,7 @@ from app.database import get_db
 from app.delegados import crear_delegado, datos_delegados, delegados_por_equipo, nombre_delegado, vincular_delegado
 from app.deps import ambito_actual, equipos_de, solo_admin, usuario_actual
 from app.models import Categoria, Config, Equipo, Jugador, Partido, PartidoJugador, Usuario
-from app.routers.categorias import incumplen, validar_anio
+from app.routers.categorias import incumplen, validar_anio, validar_grupo
 from app.schemas import DelegadoNuevo, EquipoIn, JugadorIn
 
 router = APIRouter(tags=["equipos"])
@@ -79,6 +79,8 @@ def _equipo(
         "delegados": datos_delegados(us, ver_login),
         "categoria_id": e.categoria_id,
         "categoria": cat.nombre if cat else None,
+        "num_grupos": cat.num_grupos if cat else 1,
+        "grupo": e.grupo if cat and cat.num_grupos > 1 else None,
         "limita_anio": bool(cat and cat.limita_anio and cat.anio_minimo),
         "anio_minimo": cat.anio_minimo if cat and cat.limita_anio else None,
         "num_jugadores": len(jugadores) if jugadores is not None else n,
@@ -172,7 +174,8 @@ async def crear_equipo(data: EquipoIn, db: AsyncSession = Depends(get_db)):
     existe = await db.execute(select(Equipo.id).where(func.lower(Equipo.nombre) == data.nombre.lower()))
     if existe.first():
         raise HTTPException(409, "Ya existe un equipo con ese nombre")
-    e = Equipo(**data.model_dump(exclude={"usuario_delegado"}))
+    grupo = validar_grupo(cat, data.grupo)
+    e = Equipo(**data.model_dump(exclude={"usuario_delegado", "grupo"}), grupo=grupo)
     db.add(e)
     await db.flush()
     delegados = []
@@ -212,6 +215,15 @@ async def editar_equipo(equipo_id: int, data: EquipoIn, db: AsyncSession = Depen
     )
     if dup.first():
         raise HTTPException(409, "Ya existe un equipo con ese nombre")
+    grupo = validar_grupo(cat, data.grupo)
+    if grupo != e.grupo and data.categoria_id == e.categoria_id:
+        # cambiar de grupo con partidos de la fase de grupos desordenaría las tablas
+        if (await db.execute(
+            select(Partido.id).where(
+                (Partido.local_id == equipo_id) | (Partido.visitante_id == equipo_id), Partido.fase == "grupos"
+            ).limit(1)
+        )).first():
+            raise HTTPException(409, "El equipo ya tiene partidos de la fase de grupos: no se puede cambiar de grupo.")
     if cat and data.categoria_id != e.categoria_id:
         if (await db.execute(
             select(Partido.id).where((Partido.local_id == equipo_id) | (Partido.visitante_id == equipo_id)).limit(1)
@@ -222,8 +234,9 @@ async def editar_equipo(equipo_id: int, data: EquipoIn, db: AsyncSession = Depen
             raise HTTPException(
                 409, f"Jugadores que no cumplen la categoría {cat.nombre}: " + "; ".join(malos[:5])
             )
-    for k, v in data.model_dump(exclude={"usuario_delegado"}).items():
+    for k, v in data.model_dump(exclude={"usuario_delegado", "grupo"}).items():
         setattr(e, k, v)
+    e.grupo = grupo
     await db.commit()
     return _equipo(
         e, cat, jugadores=await _jugadores_activos(db, equipo_id),
