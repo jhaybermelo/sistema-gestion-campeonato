@@ -34,7 +34,7 @@ def _hora(valor: str | None) -> datetime | None:
 
 class SincronizacionMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
-        if request.method not in ("POST", "PATCH", "DELETE") or not request.url.path.startswith("/api/partidos/"):
+        if request.method not in ("POST", "PUT", "PATCH", "DELETE") or not request.url.path.startswith("/api/partidos/"):
             return await call_next(request)
         clave = (request.headers.get("x-accion-id") or "")[:64]
         if clave:

@@ -8,11 +8,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import reloj
 from app.database import get_db
 from app.delegados import delegados_por_equipo, nombre_delegado
-from app.deps import ambito_actual, operador, solo_admin
+from app.deps import ambito_actual, operador, solo_admin, usuario_actual
 from app.fases import NOMBRE
-from app.models import Categoria, Config, Equipo, Evento, Jugador, Partido, PartidoJugador
+from app.models import Categoria, Config, Equipo, Evento, Jugador, Partido, PartidoJugador, Usuario
 from app.routers.equipos import validar_jugador_nuevo
-from app.schemas import AjusteIn, ConvocadoIn, EventoIn, PartidoEdit, PartidoIn, PlanillaJugadorIn
+from app.schemas import AjusteIn, ComentariosIn, ConvocadoIn, EventoIn, PartidoEdit, PartidoIn, PlanillaJugadorIn
 
 router = APIRouter(tags=["partidos"])
 
@@ -108,7 +108,7 @@ async def detalle(db: AsyncSession, p: Partido) -> dict:
         "limite_faltas": cfg.limite_faltas,
         "descanso": reloj.estado_descanso(p),
         "tiempo_muerto": reloj.estado_tiempo_muerto(p),
-        "nombre_campeonato": cfg.nombre, "descanso_seg": p.descanso_seg,
+        "nombre_campeonato": cfg.nombre, "descanso_seg": p.descanso_seg, "comentarios": p.comentarios or "",
         "servidor_ms": int(reloj.ahora_real().replace(tzinfo=timezone.utc).timestamp() * 1000),
         "goles_local": gl, "goles_visitante": gv,
         "local": lado(p.local_id), "visitante": lado(p.visitante_id),
@@ -342,13 +342,17 @@ async def crear_partido(data: PartidoIn, db: AsyncSession = Depends(get_db)):
 
 @router.get("/partidos/{partido_id}")
 async def obtener_partido(
-    partido_id: int, db: AsyncSession = Depends(get_db), amb: set[int] | None = Depends(ambito_actual)
+    partido_id: int, db: AsyncSession = Depends(get_db), amb: set[int] | None = Depends(ambito_actual),
+    u: Usuario = Depends(usuario_actual),
 ):
     p = await _get(db, partido_id)
     _verificar_ambito(amb, p)
     if p.estado == "programado":
         await sincronizar_planilla(db, p)
-    return await _responder(db, p)
+    d = await _responder(db, p)
+    if u.rol == "delegado" and p.estado != "finalizado":
+        d["comentarios"] = ""  # los comentarios del juez se publican con el acta final
+    return d
 
 
 @router.put("/partidos/{partido_id}", dependencies=[Depends(solo_admin)])
@@ -456,6 +460,14 @@ async def finalizar(partido_id: int, db: AsyncSession = Depends(get_db)):
     reloj.congelar(p)
     p.estado = "finalizado"
     p.descanso_desde = p.tm_desde = p.tm_equipo_id = None
+    return await _responder(db, p)
+
+
+@router.put("/partidos/{partido_id}/comentarios", dependencies=[Depends(operador)])
+async def guardar_comentarios(partido_id: int, data: ComentariosIn, db: AsyncSession = Depends(get_db)):
+    """Comentarios del juez sobre el partido (incidencias, observaciones). Aparecen en el acta."""
+    p = await _get(db, partido_id)
+    p.comentarios = data.texto.strip()
     return await _responder(db, p)
 
 

@@ -14,7 +14,7 @@ import type { EventoPartido, JugadorPlanilla, LadoPartido, PartidoDetalle, TipoE
 export interface Accion {
   id: string
   partidoId: number
-  metodo: 'POST' | 'PATCH' | 'DELETE'
+  metodo: 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   ruta: string // relativa a /partidos/{id}/
   body?: Record<string, unknown>
   ocurrido: number // ms epoch, ya corregido con la hora del servidor
@@ -274,6 +274,8 @@ export function aplicarPendientes(base: PartidoDetalle, cola: Accion[], forzar =
         reglas(p, ev.pj_id, sigId)
         if (ev.tipo === 'tiempo_muerto' && tm?.equipo_id === ev.equipo_id) tm = null
       }
+    } else if (r === 'comentarios' && a.metodo === 'PUT') {
+      p.comentarios = String(a.body?.texto ?? '').trim()
     } else if (r.startsWith('planilla/') && a.metodo === 'PATCH') {
       const id = Number(r.split('/')[1])
       const j = [...p.local.jugadores, ...p.visitante.jugadores].find((x) => x.id === id)

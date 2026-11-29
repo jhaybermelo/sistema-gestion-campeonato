@@ -115,6 +115,14 @@ menos goles en contra, partidos ganados y sorteo (moneda); **entre tres o más**
 La tabla indica el criterio que decidió cada posición. Si empatan en todo, el administrador registra el resultado del sorteo en la propia
 tabla (`PUT /api/tabla/sorteo`). Sin partidos jugados no se marcan empates.
 
+## Comentarios del juez y actas
+
+- En la pantalla del partido, el administrador y el planillero escriben los **comentarios del juez** (también sin señal: se guardan en el
+  teléfono y se envían al volver). Salen en el **acta final**; si no hay comentarios, el acta deja renglones en blanco para escribirlos a mano.
+- Los **delegados** ven las actas y toda la información de los partidos **finalizados de su categoría** (lista «Finalizados de mi categoría»
+  con botón «Acta»). Los comentarios del juez solo se muestran al delegado cuando el partido está finalizado. Las actas de otras categorías
+  no se abren.
+
 ## Configuración (variables de entorno)
 
 | Variable | Por defecto | Descripción |
@@ -130,7 +138,7 @@ tabla (`PUT /api/tabla/sorteo`). Sin partidos jugados no se marcan empates.
 cd backend
 export ADMIN_PASSWORD=Prueba-1234
 DATABASE_URL=sqlite+aiosqlite:///./data/prueba.db venv/Scripts/python tests/prueba_flujo.py
-# también: tests/prueba_categorias.py, tests/prueba_auth.py, tests/prueba_delegado.py, tests/prueba_amf.py, tests/prueba_sincronizacion.py, tests/prueba_tarjetas.py, tests/prueba_desempate.py
+# también: tests/prueba_categorias.py, tests/prueba_auth.py, tests/prueba_delegado.py, tests/prueba_amf.py, tests/prueba_sincronizacion.py, tests/prueba_tarjetas.py, tests/prueba_desempate.py, tests/prueba_comentarios.py
 # (usar una base nueva en cada ejecución)
 ```
 

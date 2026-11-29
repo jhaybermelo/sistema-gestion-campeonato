@@ -32,6 +32,7 @@ def _migrar(conn):
             ("descanso_desde", "TIMESTAMP"),
             ("tm_equipo_id", "INTEGER"),
             ("tm_desde", "TIMESTAMP"),
+            ("comentarios", "TEXT NOT NULL DEFAULT ''"),
         ],
         "eventos": [
             ("motivo", "VARCHAR(20)"),

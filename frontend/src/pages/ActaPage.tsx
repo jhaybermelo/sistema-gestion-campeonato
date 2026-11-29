@@ -40,7 +40,8 @@ function Planilla({ lado, p }: { lado: LadoPartido; p: PartidoDetalle }) {
 
 export default function ActaPage() {
   const id = Number(useParams().id)
-  const { data: p } = useQuery({ queryKey: ['partido', id], queryFn: async () => (await api.get<PartidoDetalle>(`/partidos/${id}`)).data })
+  const { data: p, isError } = useQuery({ queryKey: ['partido', id], queryFn: async () => (await api.get<PartidoDetalle>(`/partidos/${id}`)).data, retry: false })
+  if (isError) return <p className="p-6 text-red-600">No se pudo abrir el acta: no existe o no es de tu categoría.</p>
   if (!p) return <p className="p-6">Cargando acta…</p>
   const celda = 'border border-black px-2 py-1'
   return (
@@ -76,8 +77,15 @@ export default function ActaPage() {
         </table></div>
       </section>
 
+      <section className="mb-6 break-inside-avoid">
+        <h3 className="mb-1 font-bold">Comentarios del juez</h3>
+        {p.comentarios
+          ? <p className="whitespace-pre-wrap border border-black p-2 text-sm">{p.comentarios}</p>
+          : <div className="space-y-5 border border-black p-2 pt-5" aria-label="Sin comentarios">{[0, 1, 2].map((i) => <div key={i} className="border-b border-slate-400" />)}</div>}
+      </section>
+
       <div className="mt-12 grid grid-cols-3 gap-8 text-center text-xs">
-        {['Árbitro', 'Planillero / Vocal', 'Observaciones'].map((t) => (
+        {['Árbitro', 'Planillero / Vocal', 'Delegados'].map((t) => (
           <div key={t}><div className="border-t border-black pt-1">{t}</div></div>
         ))}
       </div>

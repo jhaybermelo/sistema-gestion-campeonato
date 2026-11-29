@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Trash2, X } from 'lucide-react'
+import { FileText, Plus, Trash2, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { api, errorToast, fmtFecha } from '../api/client'
@@ -145,6 +145,7 @@ function Tarjeta({ p, mio, onDelete }: { p: PartidoResumen; mio?: boolean; onDel
         {p.estado === 'en_juego' ? `● ${p.periodo}º tiempo` : ETIQUETA[p.estado]}
       </span>
       <Link to={`/partidos/${p.id}`} className="btn btn-pri">{!puedeOperar ? (p.estado === 'en_juego' ? 'Ver en vivo' : 'Ver') : p.estado === 'finalizado' ? 'Ver' : p.estado === 'en_juego' ? 'Continuar' : 'Abrir'}</Link>
+      {p.estado === 'finalizado' && <Link to={`/partidos/${p.id}/acta`} target="_blank" className="btn btn-sec"><FileText size={16} /> Acta</Link>}
       {esAdmin && <button className="btn btn-sec" title="Eliminar" onClick={onDelete}><Trash2 size={16} /></button>}
     </div>
   )

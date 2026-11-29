@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, time, timezone
 
-from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Time
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, Time
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -112,6 +112,8 @@ class Partido(Base):
     # Tiempo muerto en curso (1 minuto); se limpia al reanudar el juego.
     tm_equipo_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     tm_desde: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Comentarios del juez: van en el acta final.
+    comentarios: Mapped[str] = mapped_column(Text, default="")
 
 
 class PartidoJugador(Base):

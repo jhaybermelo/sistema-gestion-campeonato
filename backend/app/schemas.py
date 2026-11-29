@@ -100,6 +100,10 @@ class AjusteIn(In):
     restante_seg: int = Field(ge=0, le=60 * 90)
 
 
+class ComentariosIn(In):
+    texto: str = Field(max_length=3000)
+
+
 class ConvocadoIn(In):
     convocado: bool
 

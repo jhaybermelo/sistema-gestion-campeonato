@@ -355,6 +355,13 @@ export default function PartidoLivePage() {
     onError: errorToast,
   })
 
+  const [comentario, setComentario] = useState<string | null>(null) // borrador; null = sin cambios
+  const guardarComentario = useMutation({
+    mutationFn: async (texto: string) => enviarAccion(id, 'PUT', 'comentarios', { texto }, 'Comentarios del juez'),
+    onSuccess: (r) => { tras(r); setComentario(null); toast.success(r.detalle ? 'Comentarios guardados' : 'Comentarios guardados en el teléfono: se enviarán al volver la señal') },
+    onError: errorToast,
+  })
+
   const agregar = useMutation({
     mutationFn: async (d: object) => (await api.post<PartidoDetalle>(`/partidos/${id}/planilla`, d)).data,
     onSuccess: (d) => { alExito(d); qc.invalidateQueries({ queryKey: ['equipos'] }); toast.success('Jugador agregado al equipo y a la planilla') },
@@ -525,6 +532,24 @@ export default function PartidoLivePage() {
           />
         ))}
       </div>
+
+      {/* Comentarios del juez: van al acta final */}
+      {(puedeOperar || p.comentarios) && (
+        <div className="card">
+          <h3 className="mb-1 text-lg font-bold">Comentarios del juez</h3>
+          {puedeOperar ? (
+            <>
+              <textarea className="input min-h-[90px]" maxLength={3000} placeholder="Incidencias, observaciones del partido… (aparecen en el acta)"
+                value={comentario ?? p.comentarios} onChange={(e) => setComentario(e.target.value)} />
+              <div className="mt-2 flex items-center gap-3">
+                <button className="btn btn-pri" disabled={comentario === null || comentario.trim() === p.comentarios || guardarComentario.isPending}
+                  onClick={() => guardarComentario.mutate(comentario ?? '')}>Guardar comentarios</button>
+                <span className="text-xs text-slate-500">Se imprimen en el acta final.</span>
+              </div>
+            </>
+          ) : <p className="whitespace-pre-wrap text-sm">{p.comentarios}</p>}
+        </div>
+      )}
 
       {/* Eventos */}
       <div className="card">
