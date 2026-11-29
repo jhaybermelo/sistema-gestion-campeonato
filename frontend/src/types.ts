@@ -122,6 +122,7 @@ export interface EventoPartido {
   periodo: number
   segundo: number
   motivo: 'quinta_falta' | 'doble_amarilla' | null
+  accion?: string // solo en pantalla: evento registrado sin señal y aún no enviado
 }
 
 export interface PartidoDetalle {
@@ -144,6 +145,8 @@ export interface PartidoDetalle {
   descanso: { restante_seg: number; duracion_seg: number; terminado: boolean } | null
   tiempo_muerto: { equipo_id: number; restante_seg: number; terminado: boolean } | null
   nombre_campeonato: string
+  descanso_seg: number
+  servidor_ms: number // hora del servidor (ms epoch) al armar la respuesta
   goles_local: number
   goles_visitante: number
   local: LadoPartido

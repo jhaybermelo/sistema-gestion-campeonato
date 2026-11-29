@@ -8,7 +8,8 @@ import { AuthProvider } from './auth'
 import './index.css'
 
 const qc = new QueryClient({
-  defaultOptions: { queries: { refetchOnWindowFocus: true, retry: 1 } },
+  // networkMode 'always': la propia aplicación maneja la falta de señal (cola local); no se debe pausar por navigator.onLine.
+  defaultOptions: { queries: { refetchOnWindowFocus: true, retry: 1, networkMode: 'always' }, mutations: { networkMode: 'always' } },
 })
 
 createRoot(document.getElementById('root')!).render(
@@ -23,3 +24,8 @@ createRoot(document.getElementById('root')!).render(
     </QueryClientProvider>
   </StrictMode>,
 )
+
+// Permite abrir la aplicación sin señal (solo en la versión publicada).
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => { /* sin soporte */ }) })
+}

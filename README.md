@@ -85,6 +85,19 @@ La **primera vez** que arranca sin usuarios crea el administrador inicial:
 usuario `admin` y una contraseña aleatoria que se imprime en la consola del servidor
 (o la que definas en `ADMIN_PASSWORD`). Cámbiala desde *Mi cuenta*.
 
+## Registro sin señal (corte de luz / internet)
+
+El planillero puede seguir operando el partido con la conexión caída, siempre que **haya abierto el partido
+con conexión antes** (la aplicación y los datos del partido quedan guardados en el teléfono):
+
+- Cada acción (iniciar/parar, gol, falta, tarjetas, tiempo muerto, descanso, finalizar, convocar) se guarda en el
+  teléfono con su **hora real** y la pantalla sigue calculando marcador, faltas, tarjeta azul automática y cronómetro.
+- Al volver la señal se envían **en orden**; el servidor aplica cada una con su hora original (`X-Ocurrido-En`), así el
+  cronómetro, el descanso y el minuto de cada evento quedan exactos, y una clave por acción (`X-Accion-Id`) evita duplicados.
+- Si el servidor rechaza alguna (p. ej. el partido ya se finalizó desde otro lado) se muestra cuál y por qué.
+- Sin señal no se puede: agregar un jugador nuevo, ni reabrir un partido. Se asume **un solo planillero por partido**.
+- Conviene que el planillero use un **teléfono con batería** (la luz se va también para el computador y el router).
+
 ## Configuración (variables de entorno)
 
 | Variable | Por defecto | Descripción |
@@ -100,7 +113,7 @@ usuario `admin` y una contraseña aleatoria que se imprime en la consola del ser
 cd backend
 export ADMIN_PASSWORD=Prueba-1234
 DATABASE_URL=sqlite+aiosqlite:///./data/prueba.db venv/Scripts/python tests/prueba_flujo.py
-# también: tests/prueba_categorias.py, tests/prueba_auth.py, tests/prueba_delegado.py, tests/prueba_amf.py
+# también: tests/prueba_categorias.py, tests/prueba_auth.py, tests/prueba_delegado.py, tests/prueba_amf.py, tests/prueba_sincronizacion.py
 # (usar una base nueva en cada ejecución)
 ```
 

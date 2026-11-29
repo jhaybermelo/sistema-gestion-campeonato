@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import axios from 'axios'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, TOKEN_KEY } from './api/client'
+
+const USUARIO_KEY = 'pitazo_usuario'
 
 export interface Usuario {
   id: number
@@ -28,7 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Usuario | null | undefined>(undefined)
 
   const logout = useCallback(() => {
-    try { localStorage.removeItem(TOKEN_KEY) } catch { /* sin almacenamiento */ }
+    try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USUARIO_KEY) } catch { /* sin almacenamiento */ }
     qc.clear()
     setUser(null)
   }, [qc])
@@ -37,7 +40,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let token: string | null = null
     try { token = localStorage.getItem(TOKEN_KEY) } catch { /* sin almacenamiento */ }
     if (!token) { setUser(null); return }
-    api.get<Usuario>('/auth/me').then((r) => setUser(r.data)).catch(() => setUser(null))
+    api.get<Usuario>('/auth/me')
+      .then((r) => { setUser(r.data); try { localStorage.setItem(USUARIO_KEY, JSON.stringify(r.data)) } catch { /* sin almacenamiento */ } })
+      .catch((e) => {
+        // Sin conexión no se cierra la sesión: se usa el último usuario conocido en este teléfono.
+        let guardado: Usuario | null = null
+        try { guardado = JSON.parse(localStorage.getItem(USUARIO_KEY) ?? 'null') } catch { /* sin almacenamiento */ }
+        setUser(axios.isAxiosError(e) && !e.response && guardado ? guardado : null)
+      })
   }, [])
 
   useEffect(() => {
@@ -47,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (usuario: string, password: string) => {
     const r = await api.post<{ token: string; usuario: Usuario }>('/auth/login', { usuario, password })
-    try { localStorage.setItem(TOKEN_KEY, r.data.token) } catch { /* sin almacenamiento */ }
+    try { localStorage.setItem(TOKEN_KEY, r.data.token); localStorage.setItem(USUARIO_KEY, JSON.stringify(r.data.usuario)) } catch { /* sin almacenamiento */ }
     setUser(r.data.usuario)
   }
 

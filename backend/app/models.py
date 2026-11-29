@@ -136,3 +136,11 @@ class Evento(Base):
     periodo: Mapped[int] = mapped_column(Integer)
     segundo: Mapped[int] = mapped_column(Integer)  # segundos transcurridos dentro del periodo
     creado: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class AccionAplicada(Base):
+    """Acciones del planillero ya recibidas (clave única generada en el teléfono).
+    Sirve para que reenviar una acción (porque la respuesta se perdió sin señal) no la duplique."""
+    __tablename__ = "acciones_aplicadas"
+    clave: Mapped[str] = mapped_column(String(64), primary_key=True)
+    creado: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

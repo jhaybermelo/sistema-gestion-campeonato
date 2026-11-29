@@ -26,3 +26,4 @@ secret.key
 # Pruebas de navegador
 e2e/node_modules/
 e2e/shots/
+tsconfig.tsbuildinfo

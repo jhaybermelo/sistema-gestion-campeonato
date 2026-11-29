@@ -14,6 +14,7 @@ from app.deps import usuario_actual
 from app.models import Config, Usuario
 from app.routers import auth, usuarios
 from app.security import hash_password
+from app.sincronizacion import SincronizacionMiddleware
 import secrets
 from app.routers import categorias, equipos, partidos, reportes
 
@@ -82,6 +83,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Sistema de Campeonato de Fútbol de Salón", lifespan=lifespan)
+app.add_middleware(SincronizacionMiddleware)
 app.add_middleware(
     CORSMiddleware, allow_origins=settings.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"]
 )

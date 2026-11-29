@@ -3,7 +3,7 @@ import toast from 'react-hot-toast'
 
 export const TOKEN_KEY = 'pitazo_token'
 
-export const api = axios.create({ baseURL: '/api' })
+export const api = axios.create({ baseURL: '/api', timeout: 10000 })
 
 api.interceptors.request.use((cfg) => {
   try {

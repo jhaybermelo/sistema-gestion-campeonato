@@ -1,4 +1,5 @@
 from collections import defaultdict
+from datetime import timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import delete, func, select
@@ -105,7 +106,8 @@ async def detalle(db: AsyncSession, p: Partido) -> dict:
         "limite_faltas": cfg.limite_faltas,
         "descanso": reloj.estado_descanso(p),
         "tiempo_muerto": reloj.estado_tiempo_muerto(p),
-        "nombre_campeonato": cfg.nombre,
+        "nombre_campeonato": cfg.nombre, "descanso_seg": p.descanso_seg,
+        "servidor_ms": int(reloj.ahora_real().replace(tzinfo=timezone.utc).timestamp() * 1000),
         "goles_local": gl, "goles_visitante": gv,
         "local": lado(p.local_id), "visitante": lado(p.visitante_id),
         "eventos": [{
@@ -209,7 +211,12 @@ async def sincronizar_planilla(db: AsyncSession, p: Partido) -> None:
 
 async def _responder(db: AsyncSession, p: Partido) -> dict:
     await db.commit()
-    return await detalle(db, p)
+    # La respuesta muestra el estado de AHORA (aunque la acción se aplicara con su hora original).
+    token = reloj.fijar_ahora(None)
+    try:
+        return await detalle(db, p)
+    finally:
+        reloj.restaurar_ahora(token)
 
 
 # ---------- listado / CRUD ----------
@@ -278,7 +285,12 @@ async def crear_partido(data: PartidoIn, db: AsyncSession = Depends(get_db)):
             numero=j.numero, nombre=j.nombre, documento=j.documento,
         ))
     await db.commit()
-    return await detalle(db, p)
+    # La respuesta muestra el estado de AHORA (aunque la acción se aplicara con su hora original).
+    token = reloj.fijar_ahora(None)
+    try:
+        return await detalle(db, p)
+    finally:
+        reloj.restaurar_ahora(token)
 
 
 @router.get("/partidos/{partido_id}")

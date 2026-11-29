@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Flag, Pause, Play, Printer, RotateCcw, SkipForward, Timer, UserPlus, Users, X } from 'lucide-react'
+import { ArrowLeft, Flag, Pause, Play, Printer, RotateCcw, SkipForward, Timer, UserPlus, Users, WifiOff, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { api, errorToast, fmtFecha, fmtTiempo } from '../api/client'
 import { useAuth } from '../auth'
 import { EVENTO, MOTIVO } from '../eventos'
-import type { JugadorPlanilla, LadoPartido, PartidoDetalle, TipoEvento } from '../types'
+import {
+  alSincronizado, aplicarPendientes, calibrar, enviarAccion, estadoOffline, guardarPartido, marcarConexion, olvidarDescartadas,
+  partidoGuardado, quitarAccion, sinRespuesta, useOffline,
+} from '../offline'
+import type { EventoPartido, JugadorPlanilla, LadoPartido, PartidoDetalle, TipoEvento } from '../types'
 
 function pitido() {
   try {
@@ -72,6 +76,39 @@ function useCuenta(inicial: number | null | undefined, clave: unknown) {
     previo.current = restante
   }, [restante])
   return restante
+}
+
+/** Estado de la conexión y de lo registrado sin señal. */
+function BannerConexion() {
+  const o = useOffline()
+  return (
+    <>
+      {o.sinConexion && (
+        <div className="flex items-start gap-3 rounded-xl bg-amber-100 p-3 text-amber-900 ring-1 ring-amber-300" role="status">
+          <WifiOff size={22} className="mt-0.5 shrink-0" />
+          <div className="text-sm">
+            <b>Sin conexión.</b> Sigue registrando con normalidad: todo se guarda en este teléfono y se envía solo cuando vuelva la señal.
+            {o.cola.length > 0 && <> Pendientes de enviar: <b>{o.cola.length}</b>.</>}
+            <div className="mt-0.5 text-xs">No cierres la sesión ni borres los datos del navegador.</div>
+          </div>
+        </div>
+      )}
+      {!o.sinConexion && o.cola.length > 0 && (
+        <div className="rounded-xl bg-sky-100 p-3 text-sm text-sky-900 ring-1 ring-sky-300" role="status">
+          Enviando <b>{o.cola.length}</b> {o.cola.length === 1 ? 'acción guardada' : 'acciones guardadas'} sin señal…
+        </div>
+      )}
+      {o.descartadas.length > 0 && (
+        <div className="rounded-xl bg-red-50 p-3 text-sm text-red-800 ring-1 ring-red-300" role="alert">
+          <b>El servidor no pudo aplicar {o.descartadas.length === 1 ? 'una acción' : `${o.descartadas.length} acciones`} guardadas sin señal:</b>
+          <ul className="mt-1 list-disc pl-5">
+            {o.descartadas.map((d) => <li key={d.id}>{d.etiqueta}: {d.motivo}</li>)}
+          </ul>
+          <button className="btn btn-sec mt-2 !py-1.5" onClick={olvidarDescartadas}>Entendido</button>
+        </div>
+      )}
+    </>
+  )
 }
 
 function Chip({ children, className }: { children: React.ReactNode; className: string }) {
@@ -197,51 +234,118 @@ export default function PartidoLivePage() {
   const { esAdmin, puedeOperar } = useAuth()
   const qc = useQueryClient()
   const key = ['partido', id]
-  const { data: p, isLoading, isError } = useQuery({
+  const off = useOffline()
+  const { data: servidor, isLoading, isError } = useQuery({
     queryKey: key,
-    queryFn: async () => (await api.get<PartidoDetalle>(`/partidos/${id}`)).data,
-    refetchInterval: 5000,
+    queryFn: async () => {
+      try {
+        const t0 = Date.now()
+        const d = (await api.get<PartidoDetalle>(`/partidos/${id}`)).data
+        calibrar(d.servidor_ms, t0, Date.now())
+        marcarConexion(true)
+        guardarPartido(d)
+        return d
+      } catch (e) {
+        // Sin señal: se sigue con lo último que se vio de este partido (si ya se había abierto con conexión).
+        const g = sinRespuesta(e) ? partidoGuardado(id) : null
+        if (g) { marcarConexion(false); return g }
+        throw e
+      }
+    },
+    // Mientras haya acciones por enviar, el envío las sincroniza; no se pisa la pantalla con datos a medias.
+    refetchInterval: () => (estadoOffline().cola.length ? false : 5000),
   })
+  // Lo que se ve = lo que sabe el servidor + lo registrado sin señal que aún no se envió (con el reloj al día).
+  const [tick, setTick] = useState(0)
+  const p = useMemo(
+    () => (servidor ? aplicarPendientes(servidor, off.cola, off.sinConexion) : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [servidor, off.cola, off.sinConexion, tick],
+  )
+  // Sin señal el servidor no avisa que el tiempo terminó: se recalcula localmente en ese instante (arranca el descanso).
+  useEffect(() => {
+    if (!off.sinConexion || !p?.corriendo) return
+    const t = setTimeout(() => setTick((x) => x + 1), p.restante_seg * 1000 + 300)
+    return () => clearTimeout(t)
+  }, [off.sinConexion, p?.corriendo, p?.restante_seg])
 
   const restante = useReloj(p, () => qc.invalidateQueries({ queryKey: key }))
   const descansoRest = useCuenta(p?.descanso?.restante_seg, p?.descanso ? p.periodo : null)
   const tmRest = useCuenta(p?.tiempo_muerto?.restante_seg, p?.tiempo_muerto?.equipo_id)
 
   const alExito = (d: PartidoDetalle) => {
+    guardarPartido(d)
     qc.setQueryData(key, d)
     qc.invalidateQueries({ queryKey: ['partidos'] })
     qc.invalidateQueries({ queryKey: ['tabla'] })
     qc.invalidateQueries({ queryKey: ['estadisticas'] })
   }
+  // Lo que llega de otra parte: al enviarse lo guardado sin señal, la pantalla toma lo que devuelve el servidor.
+  useEffect(() => alSincronizado((pid, d) => {
+    if (pid !== id) return
+    if (d) alExito(d); else qc.invalidateQueries({ queryKey: key })
+  }), [id]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const f = () => {
+      toast.success('Conexión recuperada: se enviaron todas las acciones guardadas')
+      qc.invalidateQueries({ queryKey: key })
+      qc.invalidateQueries({ queryKey: ['partidos'] })
+    }
+    window.addEventListener('pitazo:sincronizado', f)
+    return () => window.removeEventListener('pitazo:sincronizado', f)
+  }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const ETIQUETA: Record<string, string> = {
+    iniciar: 'Iniciar / reanudar el cronómetro', pausar: 'Parar el cronómetro', 'siguiente-tiempo': 'Pasar al siguiente tiempo',
+    ajustar: 'Ajustar el tiempo', descanso: 'Iniciar el descanso', 'tiempo-muerto/terminar': 'Terminar el tiempo muerto', finalizar: 'Finalizar el partido',
+  }
+  const tras = (r: { detalle: PartidoDetalle | null }) => { if (r.detalle) alExito(r.detalle) }
   const accion = useMutation({
-    mutationFn: async ({ ruta, body }: { ruta: string; body?: object }) =>
-      (await api.post<PartidoDetalle>(`/partidos/${id}/${ruta}`, body)).data,
-    onSuccess: alExito,
+    mutationFn: async ({ ruta, body }: { ruta: string; body?: object }) => {
+      // Reabrir es del administrador y siempre necesita conexión.
+      if (ruta === 'reabrir') return { detalle: (await api.post<PartidoDetalle>(`/partidos/${id}/reabrir`)).data, accionId: '' }
+      return enviarAccion(id, 'POST', ruta, body as Record<string, unknown> | undefined, ETIQUETA[ruta] ?? ruta)
+    },
+    onSuccess: tras,
     onError: errorToast,
   })
   const deshacer = useMutation({
-    mutationFn: async (evId: number) => (await api.delete<PartidoDetalle>(`/partidos/${id}/eventos/${evId}`)).data,
-    onSuccess: alExito,
+    mutationFn: async (ev: EventoPartido) => {
+      // Un evento registrado sin señal que aún no se envió simplemente se descarta.
+      if (ev.accion && quitarAccion(ev.accion)) return { detalle: null, accionId: ev.accion }
+      return enviarAccion(id, 'DELETE', `eventos/${ev.id}`, undefined, `Eliminar ${EVENTO[ev.tipo].nombre.toLowerCase()}`)
+    },
+    onSuccess: tras,
     onError: errorToast,
   })
   const convocar = useMutation({
     mutationFn: async ({ pjId, v }: { pjId: number; v: boolean }) =>
-      (await api.patch<PartidoDetalle>(`/partidos/${id}/planilla/${pjId}`, { convocado: v })).data,
-    onSuccess: alExito,
+      enviarAccion(id, 'PATCH', `planilla/${pjId}`, { convocado: v }, 'Cambio en la planilla'),
+    onSuccess: tras,
     onError: errorToast,
   })
 
   const evento = useMutation({
-    mutationFn: async (v: { tipo: TipoEvento; equipoId: number; j: JugadorPlanilla | null }) =>
-      (await api.post<PartidoDetalle>(`/partidos/${id}/eventos`, { tipo: v.tipo, equipo_id: v.equipoId, pj_id: v.j?.id ?? null })).data,
-    onSuccess: (d, v) => {
-      alExito(d)
-      const ult = [...d.eventos].reverse().find((e) => !e.motivo) ?? d.eventos[d.eventos.length - 1]
+    mutationFn: async (v: { tipo: TipoEvento; equipoId: number; j: JugadorPlanilla | null; equipo: string }) =>
+      enviarAccion(id, 'POST', 'eventos', { tipo: v.tipo, equipo_id: v.equipoId, pj_id: v.j?.id ?? null },
+        `${EVENTO[v.tipo].nombre}${v.j ? ` #${v.j.numero} ${v.j.nombre}` : ''} (${v.equipo})`),
+    onSuccess: (r, v) => {
+      tras(r)
+      const d = r.detalle
+      const ult = d ? ([...d.eventos].reverse().find((e) => !e.motivo) ?? d.eventos[d.eventos.length - 1]) : null
       toast.custom(
         (t) => (
           <div className={clsx('flex items-center gap-3 rounded-lg bg-slate-900 px-4 py-2 text-white shadow-lg', t.visible ? 'animate-pulse' : '')}>
-            <span>{EVENTO[v.tipo].icono} {EVENTO[v.tipo].nombre}{v.j ? ` — #${v.j.numero} ${v.j.nombre}` : ''} ({fmtTiempo(ult.segundo)})</span>
-            <button className="rounded bg-white/20 px-2 py-0.5 text-sm font-semibold hover:bg-white/30" onClick={() => { deshacer.mutate(ult.id); toast.dismiss(t.id) }}>Deshacer</button>
+            <span>
+              {EVENTO[v.tipo].icono} {EVENTO[v.tipo].nombre}{v.j ? ` — #${v.j.numero} ${v.j.nombre}` : ''}
+              {ult ? ` (${fmtTiempo(ult.segundo)})` : ' · guardado en el teléfono'}
+            </span>
+            <button className="rounded bg-white/20 px-2 py-0.5 text-sm font-semibold hover:bg-white/30"
+              onClick={() => {
+                toast.dismiss(t.id)
+                if (ult) deshacer.mutate(ult)
+                else if (!quitarAccion(r.accionId)) toast('Ya se envió: elimínalo desde la lista de eventos', { icon: 'ℹ️' })
+              }}>Deshacer</button>
           </div>
         ),
         { duration: 4000 },
@@ -268,8 +372,10 @@ export default function PartidoLivePage() {
   // Reglas AMF: el servidor genera la azul automática (5.ª falta, 2.ª amarilla) y bloquea al jugador fuera;
   // aquí solo avisamos al planillero de lo que acaba de pasar.
   const registrar = (tipo: TipoEvento, equipoId: number, j: JugadorPlanilla | null) => {
-    evento.mutate({ tipo, equipoId, j }, {
-      onSuccess: (d) => {
+    evento.mutate({ tipo, equipoId, j, equipo: (equipoId === p.local.id ? p.local : p.visitante).nombre }, {
+      onSuccess: (r) => {
+        const d = r.detalle
+        if (!d) return
         const nj = j ? [...d.local.jugadores, ...d.visitante.jugadores].find((x) => x.id === j.id) : undefined
         if (j && nj) {
           if (nj.fuera && !j.fuera) {
@@ -303,6 +409,7 @@ export default function PartidoLivePage() {
   return (
     <div className="space-y-4">
       <Link to="/partidos" className="inline-flex items-center gap-1 py-2 text-sm font-medium text-slate-600 hover:text-slate-900"><ArrowLeft size={16} /> Partidos</Link>
+      <BannerConexion />
 
       {/* Marcador y cronómetro */}
       <div className="rounded-2xl bg-slate-900 p-4 text-white shadow-lg sm:p-6">
@@ -392,7 +499,10 @@ export default function PartidoLivePage() {
             tmUsado={!!l.tiempos_muertos[String(p.periodo)]} onTiempoMuerto={() => registrar('tiempo_muerto', l.id, null)}
             onEvento={registrar}
             onConvocar={(pjId, v) => convocar.mutate({ pjId, v })}
-            onAgregar={(d) => agregar.mutate(d)}
+            onAgregar={(d) => {
+              if (off.sinConexion || off.cola.length) return toast.error('Para agregar un jugador nuevo necesitas conexión. Sin señal solo puedes convocar a los ya inscritos.')
+              agregar.mutate(d)
+            }}
           />
         ))}
       </div>
@@ -406,12 +516,12 @@ export default function PartidoLivePage() {
             const equipo = ev.equipo_id === p.local.id ? p.local.nombre : p.visitante.nombre
             return (
               <div key={ev.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2 text-sm">
-                <span className="w-20 shrink-0 font-mono text-slate-500">{ev.periodo}T {fmtTiempo(ev.segundo)}</span>
+                <span className="w-20 shrink-0 font-mono text-slate-500">{ev.periodo}T {fmtTiempo(ev.segundo)}{ev.accion && <span title="Guardado en el teléfono, pendiente de enviar"> ⏳</span>}</span>
                 <span className="font-medium sm:w-56">{EVENTO[ev.tipo].icono} {EVENTO[ev.tipo].nombre}{ev.motivo && <span className="ml-1 text-xs font-normal text-slate-500">({MOTIVO[ev.motivo]})</span>}</span>
                 <span className="order-3 basis-full sm:order-none sm:basis-auto sm:flex-1">{ev.nombre ? `#${ev.numero} ${ev.nombre}` : '(equipo)'} <span className="text-slate-400">— {equipo}</span></span>
                 {!fin && puedeOperar && !ev.motivo && (
                   <button title="Eliminar evento" className="order-2 ml-auto flex h-10 w-10 items-center justify-center rounded text-red-500 hover:bg-red-50 sm:order-none sm:h-8 sm:w-8"
-                    onClick={() => confirm('¿Eliminar este evento?') && deshacer.mutate(ev.id)}><X size={16} /></button>
+                    onClick={() => confirm('¿Eliminar este evento?') && deshacer.mutate(ev)}><X size={16} /></button>
                 )}
               </div>
             )
