@@ -54,6 +54,7 @@ export default function ConfigPage() {
         <div className="grid gap-3 sm:grid-cols-2">
           {num('max_jugadores', 'Máximo de jugadores por planilla')}
           {num('min_jugadores', 'Mínimo de jugadores para jugar', '0 = sin mínimo. La AMF indica 7 inscritos.')}
+          {num('cierre_planilla_partido', 'La planilla se cierra al iniciar el partido n.º', '1 = al primer partido del equipo, 2 = al segundo… 0 = nunca se cierra sola.')}
           {num('descanso_min', 'Descanso entre tiempos (min)')}
           <div>
             <label className="lbl">Goleador cuenta desde</label>
@@ -69,7 +70,7 @@ export default function ConfigPage() {
           </div>
         </div>
         <p className="text-xs text-slate-500">
-          La planilla de cada equipo se cierra cuando inicia su primer partido. Los rankings cuentan los partidos de la fase elegida y de las posteriores
+          Desde el partido que indiques en «La planilla se cierra…», el delegado ya no puede editar la planilla de su equipo (el administrador sí). Los rankings cuentan los partidos de la fase elegida y de las posteriores
           (por ejemplo, «Semifinal» incluye semifinal, tercer puesto y final). La duración y el número de tiempos aplican a los partidos que crees desde ahora.
         </p>
         <button className="btn btn-pri" disabled={guardar.isPending}>Guardar</button>

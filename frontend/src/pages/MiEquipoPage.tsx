@@ -5,6 +5,7 @@ import { CalendarDays, ClipboardList, Lock, Trophy } from 'lucide-react'
 import clsx from 'clsx'
 import { api, fmtFecha } from '../api/client'
 import type { Equipo, Estadisticas, FilaTabla, PartidoResumen } from '../types'
+import { partidoOrdinal } from '../texto'
 
 /** Inicio del delegado: todo lo relacionado con SU equipo en una sola pantalla. */
 export default function MiEquipoPage() {
@@ -60,6 +61,7 @@ export default function MiEquipoPage() {
   const goles = new Map((stats?.goleadores ?? []).map((g) => [g.jugador_id, g.goles]))
   const tarjetas = new Map((stats?.tarjetas ?? []).map((t) => [t.jugador_id, t]))
   const minimo = eq?.min_jugadores ?? 0
+  const cierre = eq?.cierre_planilla_partido ?? 1
 
   const rival = (p: PartidoResumen) => (p.local_id === actualId ? p.visitante : p.local)
   const resultado = (p: PartidoResumen) => {
@@ -110,12 +112,13 @@ export default function MiEquipoPage() {
         {/* Planilla */}
         <div className="card">
           <h3 className="mb-2 flex items-center gap-2 font-bold"><ClipboardList size={16} /> Mi planilla</h3>
-          <div className="text-4xl font-extrabold">{jugadores.length}<span className="text-base font-semibold text-slate-400">/{eq?.max_jugadores ?? 12} jugadores</span></div>
-          <p className="mt-1 flex items-center gap-1 text-sm text-slate-600">
-            {eq?.planilla_cerrada ? <><Lock size={14} /> Cerrada: tu equipo ya inició su primer partido.</> : 'Abierta: se cierra cuando tu equipo inicie su primer partido.'}
-          </p>
-          {minimo > 0 && jugadores.length < minimo && <p className="mt-1 text-sm font-semibold text-amber-700">Faltan {minimo - jugadores.length} jugadores para el mínimo ({minimo}).</p>}
-          <Link to={`/equipos?equipo=${actualId}`} className="btn btn-sec mt-3">{eq?.planilla_cerrada ? 'Ver planilla' : 'Inscribir / editar jugadores'}</Link>
+          {!eq && <p className="py-6 text-sm text-slate-400">Cargando…</p>}
+          {eq && <div className="text-4xl font-extrabold">{jugadores.length}<span className="text-base font-semibold text-slate-400">/{eq.max_jugadores ?? 12} jugadores</span></div>}
+          {eq && <p className="mt-1 flex items-center gap-1 text-sm text-slate-600">
+            {eq?.planilla_cerrada ? <><Lock size={14} /> Cerrada: tu equipo ya inició su {partidoOrdinal(cierre)}.</> : cierre > 0 ? `Abierta: se cierra cuando tu equipo inicie su ${partidoOrdinal(cierre)}.` : 'Abierta: no se cierra automáticamente.'}
+          </p>}
+          {eq && minimo > 0 && jugadores.length < minimo && <p className="mt-1 text-sm font-semibold text-amber-700">Faltan {minimo - jugadores.length} jugadores para el mínimo ({minimo}).</p>}
+          {eq && <Link to={`/equipos?equipo=${actualId}`} className="btn btn-sec mt-3">{eq.planilla_cerrada ? 'Ver planilla' : 'Inscribir / editar jugadores'}</Link>}
         </div>
 
         {/* Próximo partido */}

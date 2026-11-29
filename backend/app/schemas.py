@@ -21,6 +21,7 @@ class ConfigIn(In):
     pts_perdido: int = Field(ge=0, le=10)
     max_jugadores: int = Field(12, ge=5, le=30)
     min_jugadores: int = Field(0, ge=0, le=30)
+    cierre_planilla_partido: int = Field(1, ge=0, le=10)
     fase_goleador: Fase = "grupos"
     fase_valla: Fase = "semifinal"
     descanso_min: int = Field(10, ge=1, le=30)

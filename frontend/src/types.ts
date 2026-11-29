@@ -11,6 +11,7 @@ export interface Config {
   pts_perdido: number
   max_jugadores: number
   min_jugadores: number
+  cierre_planilla_partido: number
   descanso_min: number
   fase_goleador: string
   fase_valla: string
@@ -51,6 +52,7 @@ export interface Equipo {
   planilla_cerrada?: boolean
   max_jugadores?: number
   min_jugadores?: number
+  cierre_planilla_partido?: number
   puede_editar_plantel?: boolean
   jugadores?: Jugador[]
 }

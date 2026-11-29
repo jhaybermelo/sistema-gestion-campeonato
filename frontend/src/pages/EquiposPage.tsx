@@ -9,6 +9,7 @@ import { useCategorias } from '../api/hooks'
 import { useAuth } from '../auth'
 import type { Equipo, Jugador } from '../types'
 import type { Usuario } from '../auth'
+import { partidoOrdinal } from '../texto'
 
 function FilaJugador({ j, puedeEditar, onChange }: { j: Jugador; puedeEditar: boolean; onChange: () => void }) {
   const [edit, setEdit] = useState(false)
@@ -190,6 +191,7 @@ function Detalle({ id, onDeleted }: { id: number; onDeleted: () => void }) {
   const jugadores = e.jugadores ?? []
   const maximo = e.max_jugadores ?? 12
   const minimo = e.min_jugadores ?? 0
+  const cierre = e.cierre_planilla_partido ?? 1
   const lleno = jugadores.length >= maximo
   const puedeEditar = !!e.puede_editar_plantel
   const siguienteNumero = Math.max(0, ...jugadores.map((j) => j.numero)) + 1
@@ -243,9 +245,9 @@ function Detalle({ id, onDeleted }: { id: number; onDeleted: () => void }) {
         {esDelegado && !e.es_propio ? (
           <span className="flex items-center gap-1">{e.planilla_cerrada && <Lock size={14} />} Solo lectura: es un equipo rival de tu categoría{e.planilla_cerrada ? ' (planilla cerrada).' : '.'}</span>
         ) : e.planilla_cerrada ? (
-          <span className="flex items-center gap-1"><Lock size={14} /> Cerrada: el equipo ya inició su primer partido{esDelegado ? ' y no puedes modificarla.' : '.'}</span>
+          <span className="flex items-center gap-1"><Lock size={14} /> Cerrada: el equipo ya inició su {partidoOrdinal(cierre)}{esDelegado ? ' y no puedes modificarla.' : '.'}</span>
         ) : (
-          <span>Abierta: se cierra cuando el equipo inicie su primer partido.</span>
+          <span>{cierre > 0 ? `Abierta: se cierra cuando el equipo inicie su ${partidoOrdinal(cierre)}.` : 'Abierta: no se cierra automáticamente.'}</span>
         )}
       </div>
 

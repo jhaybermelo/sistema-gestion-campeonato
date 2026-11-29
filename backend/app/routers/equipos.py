@@ -16,17 +16,32 @@ ESTADOS_INICIADO = ("en_juego", "finalizado")
 
 # ---------- reglas de la planilla ----------
 
+def texto_partido(n: int) -> str:
+    """Ordinal del partido en que se cierra la planilla: 'primer partido', 'segundo partido'…"""
+    return {1: "primer partido", 2: "segundo partido", 3: "tercer partido"}.get(n, f"partido n.º {n}")
+
+
 async def planilla_cerrada(db: AsyncSession, equipo_id: int) -> bool:
-    """La planilla de un equipo se cierra cuando inicia su primer partido."""
-    q = select(Partido.id).where(
+    """La planilla se cierra cuando el equipo inicia su partido n.º N (N se configura en Ajustes; 0 = nunca)."""
+    n = (await db.get(Config, 1)).cierre_planilla_partido
+    if n <= 0:
+        return False
+    q = select(func.count()).select_from(Partido).where(
         (Partido.local_id == equipo_id) | (Partido.visitante_id == equipo_id), Partido.estado.in_(ESTADOS_INICIADO)
-    ).limit(1)
-    return (await db.execute(q)).first() is not None
+    )
+    return (await db.execute(q)).scalar_one() >= n
 
 
 async def equipos_con_planilla_cerrada(db: AsyncSession) -> set[int]:
+    n = (await db.get(Config, 1)).cierre_planilla_partido
+    if n <= 0:
+        return set()
+    cuenta: dict[int, int] = {}
     q = select(Partido.local_id, Partido.visitante_id).where(Partido.estado.in_(ESTADOS_INICIADO))
-    return {x for fila in (await db.execute(q)).all() for x in fila}
+    for fila in (await db.execute(q)).all():
+        for x in fila:
+            cuenta[x] = cuenta.get(x, 0) + 1
+    return {e for e, c in cuenta.items() if c >= n}
 
 
 async def autorizar_plantel(db: AsyncSession, u: Usuario, equipo_id: int) -> None:
@@ -37,7 +52,8 @@ async def autorizar_plantel(db: AsyncSession, u: Usuario, equipo_id: int) -> Non
         if equipo_id not in await equipos_de(db, u.id):
             raise HTTPException(403, "Solo puedes gestionar los jugadores de tus equipos")
         if await planilla_cerrada(db, equipo_id):
-            raise HTTPException(403, "La planilla está cerrada: tu equipo ya inició su primer partido")
+            n = (await db.get(Config, 1)).cierre_planilla_partido
+            raise HTTPException(403, f"La planilla está cerrada: tu equipo ya inició su {texto_partido(n)}")
         return
     raise HTTPException(403, "No tienes permiso para gestionar jugadores")
 
@@ -144,7 +160,7 @@ async def listar_equipos(
             e, cats.get(e.categoria_id), n=cuentas.get(e.id, 0),
             delegados=dmap.get(e.id), ver_login=u.rol == "admin",
             es_propio=e.id in propios, planilla_cerrada=e.id in cerradas, max_jugadores=cfg.max_jugadores,
-            min_jugadores=cfg.min_jugadores,
+            min_jugadores=cfg.min_jugadores, cierre_planilla_partido=cfg.cierre_planilla_partido,
         )
         for e in equipos
     ]
@@ -182,7 +198,8 @@ async def obtener_equipo(
         e, await _categoria(db, e.categoria_id), jugadores=await _jugadores_activos(db, equipo_id),
         delegados=(await delegados_por_equipo(db, [equipo_id])).get(equipo_id), ver_login=u.rol == "admin",
         es_propio=es_propio, planilla_cerrada=cerrada, max_jugadores=cfg.max_jugadores,
-        min_jugadores=cfg.min_jugadores, puede_editar_plantel=puede_editar,
+        min_jugadores=cfg.min_jugadores, cierre_planilla_partido=cfg.cierre_planilla_partido,
+        puede_editar_plantel=puede_editar,
     )
 
 
@@ -285,7 +302,8 @@ async def _equipo_para_admin(db: AsyncSession, e: Equipo) -> dict:
         e, await _categoria(db, e.categoria_id), jugadores=await _jugadores_activos(db, e.id),
         delegados=(await delegados_por_equipo(db, [e.id])).get(e.id), ver_login=True,
         planilla_cerrada=await planilla_cerrada(db, e.id), max_jugadores=cfg.max_jugadores,
-        min_jugadores=cfg.min_jugadores, puede_editar_plantel=True,
+        min_jugadores=cfg.min_jugadores, cierre_planilla_partido=cfg.cierre_planilla_partido,
+        puede_editar_plantel=True,
     )
 
 

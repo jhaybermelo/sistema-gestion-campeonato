@@ -18,6 +18,7 @@ ADMIN_PASSWORD=Prueba-1234 node login.mjs   # login, roles y permisos
 ADMIN_PASSWORD=Prueba-1234 node delegado.mjs # rol delegado: planilla de 12, cierre, solo lectura, rankings
 ADMIN_PASSWORD=Prueba-1234 node amf.mjs      # reglas AMF: tiempo muerto, descanso, 5 faltas = azul
 ADMIN_PASSWORD=Prueba-1234 node delegado-usuario.mjs # el delegado es un usuario: se crea desde el equipo, ingresa y ve "Mi equipo"
+ADMIN_PASSWORD=Prueba-1234 node cierre.mjs     # Ajustes: la planilla se cierra al iniciar el partido n.º N (1, 2… o nunca)
 ADMIN_PASSWORD=Prueba-1234 node delegado-partido.mjs # el delegado ve en vivo el partido de su equipo, sin poder actuar
 ```
 
