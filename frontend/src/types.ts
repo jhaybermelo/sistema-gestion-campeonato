@@ -222,6 +222,8 @@ export interface FilaJugadorStats {
   goles: number
   pj: number
   promedio: number
+  posicion: number // empatados en goles y partidos comparten posición
+  empatado: boolean
   amarillas: number
   azules: number
   rojas: number

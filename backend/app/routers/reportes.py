@@ -188,7 +188,9 @@ async def estadisticas(
         for x in (await db.execute(select(PartidoJugador).where(PartidoJugador.partido_id.in_(pids)))).scalars():
             pj_map[x.id] = (x.jugador_id, x.equipo_id)
 
-    # --- goleadores: goles ÷ partidos finalizados de su equipo (desde la fase configurada)
+    # --- goleadores (criterio del Mundial): 1.º más goles; 2.º menos partidos jugados por su equipo
+    #     (equivale a «menos minutos»: el sistema no controla los minutos de cada jugador). Si siguen
+    #     empatados comparten posición. Desde la fase configurada.
     partidos_g = [p for p in partidos if desde(p.fase, cfg.fase_goleador)]
     pj_equipo: Counter = Counter()
     for p in partidos_g:
@@ -213,7 +215,12 @@ async def estadisticas(
             jugador_id=jid, numero=j.numero, nombre=j.nombre, equipo=equipos.get(eid, ""),
             goles=g, pj=pj, promedio=round(g / pj, 2),
         ))
-    goleadores.sort(key=lambda r: (-r["promedio"], -r["goles"], r["nombre"]))
+    goleadores.sort(key=lambda r: (-r["goles"], r["pj"], r["nombre"]))
+    for i, r in enumerate(goleadores):
+        previo = goleadores[i - 1] if i else None
+        mismo = previo and (previo["goles"], previo["pj"]) == (r["goles"], r["pj"])
+        r["posicion"] = previo["posicion"] if mismo else i + 1
+        r["empatado"] = bool(mismo) or bool(i + 1 < len(goleadores) and (goleadores[i + 1]["goles"], goleadores[i + 1]["pj"]) == (r["goles"], r["pj"]))
 
     # --- valla menos vencida: goles en contra ÷ partidos del equipo (desde la fase configurada)
     pj_v: Counter = Counter()

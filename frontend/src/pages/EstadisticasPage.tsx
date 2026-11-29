@@ -37,21 +37,20 @@ export default function EstadisticasPage() {
         <div className="card">
           <h2 className="text-xl font-bold">⚽ Goleadores</h2>
           <p className="mb-3 text-xs text-slate-500">
-            Promedio = goles ÷ partidos de su equipo. Cuenta desde: <b>{data?.reglas.fase_goleador ?? '…'}</b>.
+            Gana quien más goles hace; si empatan, quien menos partidos jugó con su equipo (como en el Mundial). Cuenta desde: <b>{data?.reglas.fase_goleador ?? '…'}</b>.
           </p>
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-slate-500">
-              <tr><th className="p-2">#</th><th className="p-2">Jugador</th><th className="hidden p-2 sm:table-cell">Equipo</th><th className={th}>Goles</th><th className={th}>PJ</th><th className={th}>Prom.</th></tr>
+              <tr><th className="p-2">#</th><th className="p-2">Jugador</th><th className="hidden p-2 sm:table-cell">Equipo</th><th className={th}>Goles</th><th className={th}>PJ equipo</th></tr>
             </thead>
             <tbody>
-              {goleadores.map((r, i) => (
+              {goleadores.map((r) => (
                 <tr key={r.jugador_id} className="border-t border-slate-100">
-                  <td className="p-2 text-slate-400">{i + 1}</td>
+                  <td className="p-2 text-slate-400">{r.posicion}{r.empatado && <span title="Empatado en goles y partidos: comparten posición">=</span>}</td>
                   <td className="p-2 font-medium">#{r.numero} {r.nombre}<div className="text-xs font-normal text-slate-500 sm:hidden">{r.equipo}</div></td>
                   <td className="hidden p-2 text-slate-500 sm:table-cell">{r.equipo}</td>
-                  <td className="p-2 text-center">{r.goles}</td>
+                  <td className="p-2 text-center text-base font-extrabold text-emerald-700">{r.goles}</td>
                   <td className="p-2 text-center">{r.pj}</td>
-                  <td className="p-2 text-center text-base font-extrabold text-emerald-700">{prom(r.promedio)}</td>
                 </tr>
               ))}
             </tbody>

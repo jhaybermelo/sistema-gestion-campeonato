@@ -58,7 +58,7 @@ En *Ajustes* se elige desde qué fase cuenta cada ranking; cuenta esa fase y las
 
 | Ranking | Cálculo | Por defecto |
 |---|---|---|
-| **Goleador** | goles ÷ partidos finalizados de su equipo (mayor promedio primero) | desde la fase de grupos |
+| **Goleador** | más goles; si empatan, menos partidos jugados por su equipo (criterio del Mundial); si siguen iguales comparten posición | desde la fase de grupos |
 | **Valla menos vencida** | goles en contra ÷ partidos del equipo (menor promedio primero) | desde la semifinal |
 
 La tabla de posiciones y las tarjetas cuentan todos los partidos.
@@ -138,7 +138,7 @@ tabla (`PUT /api/tabla/sorteo`). Sin partidos jugados no se marcan empates.
 cd backend
 export ADMIN_PASSWORD=Prueba-1234
 DATABASE_URL=sqlite+aiosqlite:///./data/prueba.db venv/Scripts/python tests/prueba_flujo.py
-# también: tests/prueba_categorias.py, tests/prueba_auth.py, tests/prueba_delegado.py, tests/prueba_amf.py, tests/prueba_sincronizacion.py, tests/prueba_tarjetas.py, tests/prueba_desempate.py, tests/prueba_comentarios.py
+# también: tests/prueba_categorias.py, tests/prueba_auth.py, tests/prueba_delegado.py, tests/prueba_amf.py, tests/prueba_sincronizacion.py, tests/prueba_tarjetas.py, tests/prueba_desempate.py, tests/prueba_comentarios.py, tests/prueba_goleador.py
 # (usar una base nueva en cada ejecución)
 ```
 

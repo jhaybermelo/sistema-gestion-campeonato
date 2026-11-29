@@ -155,7 +155,7 @@ with TestClient(app) as c:
     ok(st["reglas"]["fase_valla"] == "Semifinal" and st["reglas"]["fase_goleador"] == "Fase de grupos", "el sistema informa desde qué fase cuenta cada ranking")
     ok(g["P1"]["goles"] == 5 and g["P1"]["pj"] == 3 and g["P1"]["promedio"] == 1.67, f"goleador P1: 5 goles / 3 partidos = 1.67 ({g['P1']['promedio']})")
     ok(g["Z"]["goles"] == 4 and g["Z"]["pj"] == 3 and g["Z"]["promedio"] == 1.33, f"goleador Z: 4 goles / 3 partidos = 1.33 ({g['Z']['promedio']})")
-    ok(st["goleadores"][0]["nombre"] == "P1", "el ranking de goleadores ordena por PROMEDIO")
+    ok(st["goleadores"][0]["nombre"] == "P1", "el ranking de goleadores ordena por goles totales (P1: 5)")
     v = {x["equipo"]: x for x in st["valla"]}
     ok(list(v) == ["A2", "A1", "B3"], f"valla (desde semifinal) ordenada de menos a más vencida: {list(v)}")
     ok((v["A2"]["pj"], v["A2"]["gc"], v["A2"]["promedio"]) == (2, 1, 0.5), "valla A2: 1 gol en 2 partidos = 0.50 (solo semifinal y final)")

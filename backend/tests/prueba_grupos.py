@@ -105,7 +105,7 @@ with TestClient(app) as c:
     ok("A1-1" in nombres and "B1-1" in nombres, "el ranking de goleadores mezcla todos los grupos: es general de la categoría")
     ok(nombres["A1-1"]["goles"] == 8 and nombres["A1-1"]["pj"] == 3 and nombres["A1-1"]["promedio"] == 2.67, "A1-1: 8 goles (2+1+5 de octavos) en 3 partidos = 2.67")
     ok(nombres["B1-1"]["goles"] == 1 and nombres["B1-1"]["pj"] == 2 and nombres["B1-1"]["promedio"] == 0.5, "B1-1 (otro grupo): 1 gol en 2 partidos = 0.50")
-    ok(g[0]["nombre"] == "A1-1", "ordenado por promedio entre todos los grupos")
+    ok(g[0]["nombre"] == "A1-1", "ordenado por goles entre todos los grupos")
 
     # ---------- cambiar de grupo / de número de grupos ----------
     r = A_("PUT", f"/equipos/{A3['id']}", json={"nombre": "A3", "categoria_id": cat["id"], "grupo": "B"})
