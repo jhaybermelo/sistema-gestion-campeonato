@@ -131,13 +131,13 @@ async def tarjetas_pendientes(db: AsyncSession, jugador_ids: list[int], excluir_
         select(PartidoJugador.jugador_id, Evento.tipo, Evento.valor)
         .join(PartidoJugador, Evento.pj_id == PartidoJugador.id)
         .join(Partido, Evento.partido_id == Partido.id)
-        .where(PartidoJugador.jugador_id.in_(jugador_ids), Evento.tipo.in_(["amarilla", "azul"]),
+        .where(PartidoJugador.jugador_id.in_(jugador_ids), Evento.tipo.in_(["amarilla", "azul", "roja"]),
                Evento.pagada.is_(False), Evento.partido_id != excluir_partido, Partido.estado != "programado")
     )).all()
     out: dict[int, dict] = {}
     for jid, tipo, valor in filas:
-        d = out.setdefault(jid, {"amarillas": 0, "azules": 0, "valor": 0})
-        d["amarillas" if tipo == "amarilla" else "azules"] += 1
+        d = out.setdefault(jid, {"amarillas": 0, "azules": 0, "rojas": 0, "valor": 0})
+        d[{"amarilla": "amarillas", "azul": "azules", "roja": "rojas"}[tipo]] += 1
         d["valor"] += valor
     return out
 
@@ -148,6 +148,8 @@ def _texto_pendiente(nombre: str, pend: dict) -> str:
         partes.append(f"{pend['amarillas']} amarilla{'s' if pend['amarillas'] > 1 else ''}")
     if pend["azules"]:
         partes.append(f"{pend['azules']} azul{'es' if pend['azules'] > 1 else ''}")
+    if pend["rojas"]:
+        partes.append(f"{pend['rojas']} roja{'s' if pend['rojas'] > 1 else ''}")
     return (f"{nombre} tiene tarjetas pendientes de pago ({' y '.join(partes)}) y no puede jugar "
             "hasta que el administrador las marque como pagadas.")
 
@@ -155,10 +157,10 @@ def _texto_pendiente(nombre: str, pend: dict) -> str:
 async def _valor_tarjeta(db: AsyncSession, tipo: str) -> dict:
     """Valor vigente de la tarjeta (queda guardado en ella: cambiar el precio después no afecta las ya registradas).
     Si no tiene costo, nace pagada (no hay nada que cancelar y el jugador no queda bloqueado)."""
-    if tipo not in ("amarilla", "azul"):
+    if tipo not in ("amarilla", "azul", "roja"):
         return {}
     cfg = await db.get(Config, 1)
-    valor = cfg.valor_amarilla if tipo == "amarilla" else cfg.valor_azul
+    valor = {"amarilla": cfg.valor_amarilla, "azul": cfg.valor_azul, "roja": cfg.valor_roja}[tipo]
     return {"valor": valor, "pagada": valor == 0}
 
 
@@ -581,7 +583,7 @@ async def eliminar_evento(partido_id: int, evento_id: int, db: AsyncSession = De
     if ev.motivo:
         raise HTTPException(
             400, "Esta tarjeta es automática: para quitarla elimina la falta o la amarilla que la originó")
-    if ev.tipo in ("amarilla", "azul") and ev.valor > 0 and ev.pagada:
+    if ev.tipo in ("amarilla", "azul", "roja") and ev.valor > 0 and ev.pagada:
         raise HTTPException(409, "Esta tarjeta ya está pagada. El administrador debe quitar el pago (menú Tarjetas) antes de eliminarla.")
     pj_id, tipo, equipo_id = ev.pj_id, ev.tipo, ev.equipo_id
     await db.delete(ev)

@@ -50,6 +50,7 @@ def _migrar(conn):
             ("descanso_min", "INTEGER NOT NULL DEFAULT 10"),
             ("valor_amarilla", "INTEGER NOT NULL DEFAULT 0"),
             ("valor_azul", "INTEGER NOT NULL DEFAULT 0"),
+            ("valor_roja", "INTEGER NOT NULL DEFAULT 0"),
         ],
     }
     for tabla, cols in nuevas.items():

@@ -71,9 +71,10 @@ export default function ConfigPage() {
         </div>
         <div>
           <h3 className="mb-2 font-bold">Valor de las tarjetas</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             {num('valor_amarilla', 'Tarjeta amarilla ($)')}
             {num('valor_azul', 'Tarjeta azul ($)', 'Incluye la azul automática por 5.ª falta o doble amarilla.')}
+            {num('valor_roja', 'Tarjeta roja ($)')}
           </div>
           <p className="mt-1 text-xs text-slate-500">
             Cada tarjeta guarda el valor vigente al registrarse (cambiarlo después no afecta las ya registradas). Hasta que el administrador la marque como pagada en «Tarjetas», el jugador no puede jugar su siguiente partido. 0 = sin costo, no bloquea.

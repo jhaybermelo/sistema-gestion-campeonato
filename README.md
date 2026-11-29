@@ -100,8 +100,8 @@ con conexión antes** (la aplicación y los datos del partido quedan guardados e
 
 ## Tarjetas: cobro y bloqueo
 
-- En **Ajustes** el administrador define el valor de la tarjeta amarilla y de la azul (incluye la azul automática por 5.ª falta
-  o doble amarilla). Cada tarjeta guarda el valor vigente al registrarse; con valor 0 no hay cobro ni bloqueo. La roja no se cobra.
+- En **Ajustes** el administrador define un valor distinto para la tarjeta amarilla, la azul y la roja (la azul incluye la automática por 5.ª falta
+  o doble amarilla). Cada tarjeta guarda el valor vigente al registrarse; con valor 0 no hay cobro ni bloqueo.
 - En el **siguiente partido** del equipo, el partido avisa qué jugadores tienen tarjetas sin pagar y **no pueden jugar**: quedan sin
   convocar, no se les puede registrar acciones y el delegado también lo ve en «Mi equipo».
 - Menú **Tarjetas** (solo administrador): jugadores con tarjetas, filtro por categoría / estado / búsqueda, totales (por cobrar, cobrado,

@@ -1,4 +1,4 @@
-"""Tarjetas amarillas y azules: cobro y bloqueo.
+"""Tarjetas amarillas, azules y rojas: cobro y bloqueo.
 Cada tarjeta nace con el valor vigente (Ajustes). Mientras no se marque como pagada, el jugador no puede jugar
 (ver partidos.tarjetas_pendientes). Solo el administrador consulta todo y marca los pagos."""
 from fastapi import APIRouter, Depends, HTTPException
@@ -13,7 +13,8 @@ from app.models import Categoria, Equipo, Evento, Partido, PartidoJugador, Usuar
 
 router = APIRouter(tags=["tarjetas"])
 
-TIPOS = ["amarilla", "azul"]
+TIPOS = ["amarilla", "azul", "roja"]
+PLURAL = {"amarilla": "amarillas", "azul": "azules", "roja": "rojas"}
 
 
 class MarcarIn(BaseModel):
@@ -57,7 +58,7 @@ async def listar(
     categoria_id: int | None = None, equipo_id: int | None = None, estado: str = "todas",
     db: AsyncSession = Depends(get_db),
 ):
-    """Todas las tarjetas amarillas y azules (estado: pendientes | pagadas | todas)."""
+    """Todas las tarjetas amarillas, azules y rojas (estado: pendientes | pagadas | todas)."""
     q = _consulta()
     if categoria_id is not None:
         q = q.where(Equipo.categoria_id == categoria_id)
@@ -96,8 +97,8 @@ async def pendientes(db: AsyncSession = Depends(get_db), u: Usuario = Depends(us
     for f in await _filas(db, q):
         d = por.setdefault(f["jugador_id"], {
             "jugador_id": f["jugador_id"], "numero": f["numero"], "nombre": f["nombre"], "equipo_id": f["equipo_id"],
-            "equipo": f["equipo"], "categoria": f["categoria"], "amarillas": 0, "azules": 0, "valor": 0,
+            "equipo": f["equipo"], "categoria": f["categoria"], "amarillas": 0, "azules": 0, "rojas": 0, "valor": 0,
         })
-        d["amarillas" if f["tipo"] == "amarilla" else "azules"] += 1
+        d[PLURAL[f["tipo"]]] += 1
         d["valor"] += f["valor"]
     return sorted(por.values(), key=lambda d: (d["equipo"], d["numero"]))

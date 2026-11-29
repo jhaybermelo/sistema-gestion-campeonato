@@ -27,9 +27,9 @@ with TestClient(app) as c:
 
     # ---------- valores parametrizables ----------
     cfg = A_("GET", "/config").json(); cfg.pop("fases")
-    ok(cfg["valor_amarilla"] == 0 and cfg["valor_azul"] == 0, "por defecto las tarjetas no tienen costo (0)")
-    cfg["valor_amarilla"], cfg["valor_azul"] = 5000, 10000
-    ok(A_("PUT", "/config", json=cfg).status_code == 200, "el admin define el valor de la amarilla (5.000) y de la azul (10.000)")
+    ok(cfg["valor_amarilla"] == 0 and cfg["valor_azul"] == 0 and cfg["valor_roja"] == 0, "por defecto las tarjetas no tienen costo (0)")
+    cfg["valor_amarilla"], cfg["valor_azul"], cfg["valor_roja"] = 5000, 10000, 20000
+    ok(A_("PUT", "/config", json=cfg).status_code == 200, "el admin define el valor de la amarilla (5.000), de la azul (10.000) y de la roja (20.000)")
     cfg["valor_azul"] = -1
     ok(A_("PUT", "/config", json=cfg).status_code == 422, "no se aceptan valores negativos")
     cfg["valor_azul"] = 10000
@@ -54,20 +54,22 @@ with TestClient(app) as c:
     ev = lambda tipo, eq, pj: A_("POST", f"/partidos/{P1['id']}/eventos", json={"tipo": tipo, "equipo_id": eq["id"], "pj_id": pj})
     ok(ev("amarilla", L, l1).status_code == 201, "amarilla a L1")
     ok(ev("azul", L, l2).status_code == 201, "azul a L2")
-    ok(ev("roja", V, v1).status_code == 201, "roja a V1 (la roja no se cobra por ahora)")
+    ok(ev("roja", V, v1).status_code == 201, "roja a V1")
     for _ in range(5):
         ev("falta", L, l3)
     d = A_("GET", f"/partidos/{P1['id']}").json()
 
     # ---------- listado del administrador ----------
     todas = A_("GET", "/tarjetas").json()
-    ok(len(todas) == 3, f"el admin ve las tarjetas amarillas y azules (3: amarilla, azul y la azul automática; la roja no) → {len(todas)}")
+    ok(len(todas) == 4, f"el admin ve amarillas, azules y rojas (4: amarilla, azul, azul automática y roja) → {len(todas)}")
     am = next(t for t in todas if t["tipo"] == "amarilla")
     ok(am["valor"] == 5000 and am["pagada"] is False and am["nombre"] == "L1" and am["rival"] == "V" and am["categoria"] == "Libre", "la amarilla nace con valor 5.000, sin pagar, con jugador, rival y categoría")
     auto = next(t for t in todas if t["motivo"] == "quinta_falta")
     ok(auto["valor"] == 10000 and auto["pagada"] is False, "la azul automática (5.ª falta) también se cobra (10.000)")
     ok(len(A_("GET", f"/tarjetas?categoria_id={cat2['id']}").json()) == 0, "el filtro por categoría funciona (Máster: ninguna)")
-    ok(len(A_("GET", f"/tarjetas?categoria_id={cat['id']}&estado=pendientes").json()) == 3, "filtro pendientes")
+    roja = next(t for t in todas if t["tipo"] == "roja")
+    ok(roja["valor"] == 20000 and roja["pagada"] is False and roja["nombre"] == "V1", "la roja tiene su propio valor (20.000) y también queda pendiente")
+    ok(len(A_("GET", f"/tarjetas?categoria_id={cat['id']}&estado=pendientes").json()) == 4, "filtro pendientes")
     ok(len(A_("GET", "/tarjetas?estado=pagadas").json()) == 0, "filtro pagadas (ninguna todavía)")
 
     # cambiar el precio después no altera lo ya registrado
@@ -86,12 +88,12 @@ with TestClient(app) as c:
     P2 = partido(L, V, "2026-12-08")
     d2 = A_("GET", f"/partidos/{P2['id']}").json()
     por_nombre = {j["nombre"]: j for j in d2["local"]["jugadores"] + d2["visitante"]["jugadores"]}
-    ok(por_nombre["L1"]["tarjetas_pendientes"] == {"amarillas": 1, "azules": 0, "valor": 5000}, "el siguiente partido informa que L1 tiene 1 amarilla pendiente (5.000)")
+    ok(por_nombre["L1"]["tarjetas_pendientes"] == {"amarillas": 1, "azules": 0, "rojas": 0, "valor": 5000}, "el siguiente partido informa que L1 tiene 1 amarilla pendiente (5.000)")
     ok(por_nombre["L2"]["tarjetas_pendientes"]["azules"] == 1 and por_nombre["L3"]["tarjetas_pendientes"]["azules"] == 1, "informa también las azules")
-    ok(por_nombre["L4"]["tarjetas_pendientes"] is None and por_nombre["V1"]["tarjetas_pendientes"] is None, "los demás (y el expulsado con roja) no tienen tarjetas pendientes de pago")
+    ok(por_nombre["L4"]["tarjetas_pendientes"] is None and por_nombre["V1"]["tarjetas_pendientes"] == {"amarillas": 0, "azules": 0, "rojas": 1, "valor": 20000}, "el expulsado con roja también queda pendiente (1 roja, 20.000); los demás no")
     ok(por_nombre["L1"]["convocado"] is False, "los jugadores con tarjetas sin pagar aparecen NO convocados")
     mis = A_("GET", "/tarjetas/pendientes", HM).json()
-    ok({x["nombre"] for x in mis} == {"L1", "L2", "L3"}, "el planillero ve la lista de jugadores con tarjetas pendientes")
+    ok({x["nombre"] for x in mis} == {"L1", "L2", "L3", "V1"}, "el planillero ve la lista de jugadores con tarjetas pendientes")
     ok({x["nombre"] for x in A_("GET", "/tarjetas/pendientes", HD).json()} == {"L1", "L2", "L3"}, "el delegado de L ve las de su equipo")
 
     ok(A_("PATCH", f"/partidos/{P2['id']}/planilla/{por_nombre['L1']['id']}", json={"convocado": True}).status_code == 409, "no se puede convocar a un jugador con tarjeta pendiente (409)")
@@ -114,10 +116,10 @@ with TestClient(app) as c:
 
     # pagar varias a la vez
     ids = [t["id"] for t in A_("GET", "/tarjetas?estado=pendientes").json() if t["partido_id"] == P1["id"]]
-    ok(len(ids) == 2, "quedan 2 pendientes del primer partido")
+    ok(len(ids) == 3, "quedan 3 pendientes del primer partido (2 azules y la roja)")
     ok(A_("POST", "/tarjetas/marcar", json={"ids": ids}).status_code == 200, "se pueden marcar varias a la vez")
     ok(A_("GET", "/tarjetas/pendientes").json() == [], "ya no hay jugadores bloqueados")
-    ok(len(A_("GET", "/tarjetas?estado=pagadas").json()) == 3, "las 3 figuran como pagadas")
+    ok(len(A_("GET", "/tarjetas?estado=pagadas").json()) == 4, "las 4 figuran como pagadas")
 
     # una tarjeta pagada no la borra el planillero
     ev_am = next(e for e in A_("GET", f"/partidos/{P1['id']}").json()["eventos"] if e["tipo"] == "amarilla")
@@ -128,7 +130,7 @@ with TestClient(app) as c:
     A_("POST", "/tarjetas/marcar", json={"ids": [am["id"]]})
 
     # ---------- sin costo: no hay nada que cancelar ni bloquear ----------
-    cfg["valor_amarilla"] = 0; cfg["valor_azul"] = 0; A_("PUT", "/config", json=cfg)
+    cfg["valor_amarilla"] = 0; cfg["valor_azul"] = 0; cfg["valor_roja"] = 0; A_("PUT", "/config", json=cfg)
     Q = partido(L, V, "2026-12-15")
     A_("POST", f"/partidos/{Q['id']}/iniciar")
     dq = A_("GET", f"/partidos/{Q['id']}").json()

@@ -51,6 +51,7 @@ class Config(Base):
     descanso_min: Mapped[int] = mapped_column(Integer, default=10)  # descanso entre periodos (AMF: 10 min)
     valor_amarilla: Mapped[int] = mapped_column(Integer, default=0)  # lo que se paga por cada tarjeta (0 = sin costo)
     valor_azul: Mapped[int] = mapped_column(Integer, default=0)
+    valor_roja: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class Categoria(Base):

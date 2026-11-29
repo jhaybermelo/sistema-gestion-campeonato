@@ -12,7 +12,7 @@ type Estado = 'pendientes' | 'pagadas' | 'todas'
 
 interface Grupo { jugadorId: number; numero: number; nombre: string; equipo: string; categoria: string | null; filas: TarjetaFila[] }
 
-/** Solo administradores: jugadores con tarjetas amarillas y azules, y su pago. */
+/** Solo administradores: jugadores con tarjetas amarillas, azules y rojas, y su pago. */
 export default function TarjetasPage() {
   const qc = useQueryClient()
   const { data: categorias = [] } = useCategorias()
@@ -53,7 +53,7 @@ export default function TarjetasPage() {
       <div>
         <h2 className="text-xl font-bold">Tarjetas</h2>
         <p className="text-sm text-slate-500">
-          Jugadores con tarjetas amarillas y azules. Mientras una tarjeta no esté pagada, el jugador no puede jugar su siguiente partido.
+          Jugadores con tarjetas amarillas, azules y rojas. Mientras una tarjeta no esté pagada, el jugador no puede jugar su siguiente partido.
           El valor de cada tarjeta se define en <b>Ajustes</b>.
         </p>
       </div>
@@ -101,6 +101,7 @@ export default function TarjetasPage() {
           const pend = g.filas.filter((f) => !f.pagada)
           const am = g.filas.filter((f) => f.tipo === 'amarilla').length
           const az = g.filas.filter((f) => f.tipo === 'azul').length
+          const ro = g.filas.filter((f) => f.tipo === 'roja').length
           return (
             <div key={g.jugadorId} className="card">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -111,6 +112,7 @@ export default function TarjetasPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   {am > 0 && <span className="rounded bg-yellow-300 px-2 py-0.5 text-xs font-bold text-yellow-900">🟨 {am}</span>}
                   {az > 0 && <span className="rounded bg-blue-500 px-2 py-0.5 text-xs font-bold text-white">🟦 {az}</span>}
+                  {ro > 0 && <span className="rounded bg-red-600 px-2 py-0.5 text-xs font-bold text-white">🟥 {ro}</span>}
                   {pend.length > 0
                     ? <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">No puede jugar · debe {fmtMoneda(pend.reduce((s, f) => s + f.valor, 0))}</span>
                     : <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">Al día</span>}
@@ -126,7 +128,7 @@ export default function TarjetasPage() {
                   <div key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
                     <span className="w-24 shrink-0 text-slate-500">{fmtFecha(f.fecha)}</span>
                     <span className="min-w-[140px] flex-1">
-                      {f.tipo === 'amarilla' ? '🟨 Amarilla' : '🟦 Azul'}
+                      {f.tipo === 'amarilla' ? '🟨 Amarilla' : f.tipo === 'azul' ? '🟦 Azul' : '🟥 Roja'}
                       {f.motivo && <span className="ml-1 text-xs text-slate-500">({MOTIVO[f.motivo]})</span>}
                       <span className="text-slate-400"> · vs {f.rival} · {f.periodo}T {fmtTiempo(f.segundo)}</span>
                     </span>

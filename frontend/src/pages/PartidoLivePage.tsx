@@ -7,6 +7,7 @@ import clsx from 'clsx'
 import { api, errorToast, fmtFecha, fmtMoneda, fmtTiempo } from '../api/client'
 import { useAuth } from '../auth'
 import { EVENTO, MOTIVO } from '../eventos'
+import { textoTarjetas } from '../texto'
 import {
   alSincronizado, aplicarPendientes, calibrar, enviarAccion, estadoOffline, guardarPartido, marcarConexion, olvidarDescartadas,
   partidoGuardado, quitarAccion, sinRespuesta, useOffline,
@@ -509,7 +510,7 @@ export default function PartidoLivePage() {
             <ul className="mt-1 list-disc pl-5">
               {bloq.map(({ l, j }) => {
                 const t = j.tarjetas_pendientes!
-                return <li key={j.id}><b>#{j.numero} {j.nombre}</b> ({l.nombre}): {[t.amarillas && `${t.amarillas} amarilla${t.amarillas > 1 ? 's' : ''}`, t.azules && `${t.azules} azul${t.azules > 1 ? 'es' : ''}`].filter(Boolean).join(' y ')} · debe {fmtMoneda(t.valor)}</li>
+                return <li key={j.id}><b>#{j.numero} {j.nombre}</b> ({l.nombre}): {textoTarjetas(t)} · debe {fmtMoneda(t.valor)}</li>
               })}
             </ul>
             <p className="mt-1 text-xs">Quedan habilitados cuando el administrador marque la tarjeta como pagada.</p>
