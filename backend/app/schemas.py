@@ -25,6 +25,8 @@ class ConfigIn(In):
     fase_goleador: Fase = "grupos"
     fase_valla: Fase = "semifinal"
     descanso_min: int = Field(10, ge=1, le=30)
+    valor_amarilla: int = Field(0, ge=0, le=100_000_000)
+    valor_azul: int = Field(0, ge=0, le=100_000_000)
 
     @model_validator(mode="after")
     def _minimo_no_supera_maximo(self):

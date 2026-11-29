@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { NavLink, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3, CalendarDays, LayoutDashboard, Layers, LogOut, Settings, Shield, Trophy, UserCircle, Users } from 'lucide-react'
+import { BarChart3, CalendarDays, CreditCard, LayoutDashboard, Layers, LogOut, Settings, Shield, Trophy, UserCircle, Users } from 'lucide-react'
 import clsx from 'clsx'
 import { api } from './api/client'
 import { useAuth } from './auth'
@@ -17,6 +17,7 @@ import TablaPage from './pages/TablaPage'
 import EstadisticasPage from './pages/EstadisticasPage'
 import ConfigPage from './pages/ConfigPage'
 import UsuariosPage from './pages/UsuariosPage'
+import TarjetasPage from './pages/TarjetasPage'
 import CuentaPage from './pages/CuentaPage'
 
 // 'todos' = admin, planillero y delegado. El planillero no ve Equipos; el delegado sí (sus planillas y las de su categoría).
@@ -27,6 +28,7 @@ const TABS = [
   { to: '/equipos', label: 'Equipos', icon: Shield, roles: ['admin', 'delegado'] },
   { to: '/tabla', label: 'Tabla', icon: Trophy, roles: ['admin', 'planillero', 'delegado'] },
   { to: '/estadisticas', label: 'Goleadores', icon: BarChart3, roles: ['admin', 'planillero', 'delegado'] },
+  { to: '/tarjetas', label: 'Tarjetas', icon: CreditCard, roles: ['admin'] },
   { to: '/usuarios', label: 'Usuarios', icon: Users, roles: ['admin'] },
   { to: '/config', label: 'Ajustes', icon: Settings, roles: ['admin'] },
 ]
@@ -107,6 +109,7 @@ export default function App() {
         <Route path="/cuenta" element={<CuentaPage />} />
         <Route path="/categorias" element={<SoloAdmin><CategoriasPage /></SoloAdmin>} />
         <Route path="/equipos" element={<EquiposPage />} />
+        <Route path="/tarjetas" element={<SoloAdmin><TarjetasPage /></SoloAdmin>} />
         <Route path="/usuarios" element={<SoloAdmin><UsuariosPage /></SoloAdmin>} />
         <Route path="/config" element={<SoloAdmin><ConfigPage /></SoloAdmin>} />
         <Route path="*" element={<Inicio />} />

@@ -69,6 +69,16 @@ export default function ConfigPage() {
             </select>
           </div>
         </div>
+        <div>
+          <h3 className="mb-2 font-bold">Valor de las tarjetas</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {num('valor_amarilla', 'Tarjeta amarilla ($)')}
+            {num('valor_azul', 'Tarjeta azul ($)', 'Incluye la azul automática por 5.ª falta o doble amarilla.')}
+          </div>
+          <p className="mt-1 text-xs text-slate-500">
+            Cada tarjeta guarda el valor vigente al registrarse (cambiarlo después no afecta las ya registradas). Hasta que el administrador la marque como pagada en «Tarjetas», el jugador no puede jugar su siguiente partido. 0 = sin costo, no bloquea.
+          </p>
+        </div>
         <p className="text-xs text-slate-500">
           Desde el partido que indiques en «La planilla se cierra…», el delegado ya no puede editar la planilla de su equipo (el administrador sí). Los rankings cuentan los partidos de la fase elegida y de las posteriores
           (por ejemplo, «Semifinal» incluye semifinal, tercer puesto y final). La duración y el número de tiempos aplican a los partidos que crees desde ahora.

@@ -16,7 +16,7 @@ from app.routers import auth, usuarios
 from app.security import hash_password
 from app.sincronizacion import SincronizacionMiddleware
 import secrets
-from app.routers import categorias, equipos, partidos, reportes
+from app.routers import categorias, equipos, partidos, reportes, tarjetas
 
 
 def _migrar(conn):
@@ -33,7 +33,13 @@ def _migrar(conn):
             ("tm_equipo_id", "INTEGER"),
             ("tm_desde", "TIMESTAMP"),
         ],
-        "eventos": [("motivo", "VARCHAR(20)")],
+        "eventos": [
+            ("motivo", "VARCHAR(20)"),
+            ("valor", "INTEGER NOT NULL DEFAULT 0"),
+            ("pagada", "BOOLEAN NOT NULL DEFAULT 1"),
+            ("pagada_en", "TIMESTAMP"),
+            ("pagada_por", "VARCHAR(60)"),
+        ],
         "config": [
             ("max_jugadores", "INTEGER NOT NULL DEFAULT 12"),
             ("min_jugadores", "INTEGER NOT NULL DEFAULT 0"),
@@ -41,6 +47,8 @@ def _migrar(conn):
             ("fase_goleador", "VARCHAR(20) NOT NULL DEFAULT 'grupos'"),
             ("fase_valla", "VARCHAR(20) NOT NULL DEFAULT 'semifinal'"),
             ("descanso_min", "INTEGER NOT NULL DEFAULT 10"),
+            ("valor_amarilla", "INTEGER NOT NULL DEFAULT 0"),
+            ("valor_azul", "INTEGER NOT NULL DEFAULT 0"),
         ],
     }
     for tabla, cols in nuevas.items():
@@ -90,7 +98,7 @@ app.add_middleware(
 
 app.include_router(auth.router, prefix="/api")
 app.include_router(usuarios.router, prefix="/api")  # ya exige administrador
-for r in (categorias.router, equipos.router, partidos.router, reportes.router):
+for r in (categorias.router, equipos.router, partidos.router, reportes.router, tarjetas.router):
     app.include_router(r, prefix="/api", dependencies=[Depends(usuario_actual)])
 
 # Si el frontend ya fue compilado (frontend/dist), el mismo servidor lo entrega.

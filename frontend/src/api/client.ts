@@ -41,6 +41,8 @@ export function fmtTiempo(seg: number): string {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 }
 
+export const fmtMoneda = (n: number) => `$${Math.round(n).toLocaleString('es-CO')}`
+
 export function fmtFecha(iso: string): string {
   const [y, m, d] = iso.split('-')
   return `${d}/${m}/${y}`

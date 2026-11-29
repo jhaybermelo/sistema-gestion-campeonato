@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarDays, ClipboardList, Lock, Trophy } from 'lucide-react'
 import clsx from 'clsx'
-import { api, fmtFecha } from '../api/client'
-import type { Equipo, Estadisticas, FilaTabla, PartidoResumen } from '../types'
+import { api, fmtFecha, fmtMoneda } from '../api/client'
+import type { Equipo, Estadisticas, FilaTabla, JugadorPendiente, PartidoResumen } from '../types'
 import { partidoOrdinal } from '../texto'
 
 /** Inicio del delegado: todo lo relacionado con SU equipo en una sola pantalla. */
@@ -18,6 +18,10 @@ export default function MiEquipoPage() {
   const actualId = selId ?? mios[0]?.id ?? null
   const mini = mios.find((e) => e.id === actualId)
 
+  const { data: pendientes = [] } = useQuery({
+    queryKey: ['tarjetas-pendientes'],
+    queryFn: async () => (await api.get<JugadorPendiente[]>('/tarjetas/pendientes')).data,
+  })
   const { data: eq } = useQuery({
     queryKey: ['equipo', actualId],
     queryFn: async () => (await api.get<Equipo>(`/equipos/${actualId}`)).data,
@@ -111,6 +115,19 @@ export default function MiEquipoPage() {
           ) : <p className="text-sm text-slate-500">Aún no hay partidos finalizados.</p>}
           <Link to="/tabla" className="mt-2 inline-block py-1 text-sm font-medium text-emerald-700 underline">Ver tabla completa</Link>
         </div>
+
+        {/* Tarjetas sin pagar */}
+        {pendientes.filter((x) => x.equipo_id === actualId).length > 0 && (
+          <div className="card border-red-300 bg-red-50 md:col-span-3">
+            <h3 className="mb-2 font-bold text-red-800">Jugadores con tarjetas pendientes de pago</h3>
+            <p className="mb-2 text-sm text-red-900">No podrán jugar hasta que el administrador marque el pago.</p>
+            <ul className="space-y-1 text-sm">
+              {pendientes.filter((x) => x.equipo_id === actualId).map((x) => (
+                <li key={x.jugador_id}><b>#{x.numero} {x.nombre}</b>: {[x.amarillas && `${x.amarillas} amarilla${x.amarillas > 1 ? 's' : ''}`, x.azules && `${x.azules} azul${x.azules > 1 ? 'es' : ''}`].filter(Boolean).join(' y ')} · debe {fmtMoneda(x.valor)}</li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Planilla */}
         <div className="card">

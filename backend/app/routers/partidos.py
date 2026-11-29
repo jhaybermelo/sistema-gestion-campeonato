@@ -65,6 +65,7 @@ async def detalle(db: AsyncSession, p: Partido) -> dict:
             tm_usados[ev.equipo_id][str(ev.periodo)] = True
     cats = {c.id: c for c in (await db.execute(select(Categoria))).scalars()}
     dmap = await delegados_por_equipo(db, [p.local_id, p.visitante_id])
+    pend = await tarjetas_pendientes(db, [x.jugador_id for x in pjs if x.jugador_id], p.id)
 
     def lado(eid: int) -> dict:
         e = equipos[eid]
@@ -75,7 +76,8 @@ async def detalle(db: AsyncSession, p: Partido) -> dict:
             c = cont[x.id]
             jug.append({
                 "id": x.id, "jugador_id": x.jugador_id, "numero": x.numero, "nombre": x.nombre,
-                "documento": x.documento, "convocado": x.convocado,
+                "documento": x.documento, "convocado": x.convocado and not (p.estado == "programado" and x.jugador_id in pend),
+                "tarjetas_pendientes": pend.get(x.jugador_id),
                 "goles": c["gol"], "autogoles": c["autogol"], "amarillas": c["amarilla"],
                 "azules": c["azul"], "rojas": c["roja"], "faltas": c["falta"],
                 # Fuera del partido: roja (expulsión) o azul (sustitución obligatoria: 5.ª falta, doble amarilla
@@ -120,6 +122,46 @@ async def detalle(db: AsyncSession, p: Partido) -> dict:
     }
 
 
+async def tarjetas_pendientes(db: AsyncSession, jugador_ids: list[int], excluir_partido: int) -> dict[int, dict]:
+    """Tarjetas (amarilla/azul) de partidos anteriores que aún no se han pagado, por jugador.
+    Mientras existan, el jugador no puede jugar. Las del propio partido no cuentan."""
+    if not jugador_ids:
+        return {}
+    filas = (await db.execute(
+        select(PartidoJugador.jugador_id, Evento.tipo, Evento.valor)
+        .join(PartidoJugador, Evento.pj_id == PartidoJugador.id)
+        .join(Partido, Evento.partido_id == Partido.id)
+        .where(PartidoJugador.jugador_id.in_(jugador_ids), Evento.tipo.in_(["amarilla", "azul"]),
+               Evento.pagada.is_(False), Evento.partido_id != excluir_partido, Partido.estado != "programado")
+    )).all()
+    out: dict[int, dict] = {}
+    for jid, tipo, valor in filas:
+        d = out.setdefault(jid, {"amarillas": 0, "azules": 0, "valor": 0})
+        d["amarillas" if tipo == "amarilla" else "azules"] += 1
+        d["valor"] += valor
+    return out
+
+
+def _texto_pendiente(nombre: str, pend: dict) -> str:
+    partes = []
+    if pend["amarillas"]:
+        partes.append(f"{pend['amarillas']} amarilla{'s' if pend['amarillas'] > 1 else ''}")
+    if pend["azules"]:
+        partes.append(f"{pend['azules']} azul{'es' if pend['azules'] > 1 else ''}")
+    return (f"{nombre} tiene tarjetas pendientes de pago ({' y '.join(partes)}) y no puede jugar "
+            "hasta que el administrador las marque como pagadas.")
+
+
+async def _valor_tarjeta(db: AsyncSession, tipo: str) -> dict:
+    """Valor vigente de la tarjeta (queda guardado en ella: cambiar el precio después no afecta las ya registradas).
+    Si no tiene costo, nace pagada (no hay nada que cancelar y el jugador no queda bloqueado)."""
+    if tipo not in ("amarilla", "azul"):
+        return {}
+    cfg = await db.get(Config, 1)
+    valor = cfg.valor_amarilla if tipo == "amarilla" else cfg.valor_azul
+    return {"valor": valor, "pagada": valor == 0}
+
+
 async def _verificar_grupos(db: AsyncSession, a: Equipo, b: Equipo, fase: str) -> None:
     """En la fase de grupos los dos equipos deben ser del mismo grupo (si la categoría tiene varios).
     Los cruces entre grupos son de octavos, cuartos, semifinal… y no tienen esta restricción."""
@@ -155,7 +197,7 @@ async def aplicar_reglas(db: AsyncSession, p: Partido, pj_id: int | None) -> Non
             origen = base[n - 1]
             db.add(Evento(
                 partido_id=p.id, tipo="azul", motivo=motivo, equipo_id=origen.equipo_id, pj_id=pj_id,
-                periodo=origen.periodo, segundo=origen.segundo,
+                periodo=origen.periodo, segundo=origen.segundo, **(await _valor_tarjeta(db, "azul")),
             ))
         elif len(base) < n:
             for e in auto:
@@ -206,6 +248,11 @@ async def sincronizar_planilla(db: AsyncSession, p: Partido) -> None:
             x.numero, x.nombre, x.documento = j.numero, j.nombre, j.documento
     for clave, x in por_jugador.items():
         if clave not in vigentes:
+            x.convocado = False
+    # Con tarjetas sin pagar de partidos anteriores no pueden jugar: quedan sin convocar.
+    pend = await tarjetas_pendientes(db, [j.id for j in activos], p.id)
+    for (_, jid), x in por_jugador.items():
+        if jid in pend:
             x.convocado = False
 
 
@@ -428,6 +475,10 @@ async def convocar(partido_id: int, pj_id: int, data: ConvocadoIn, db: AsyncSess
     pj = await db.get(PartidoJugador, pj_id)
     if not pj or pj.partido_id != partido_id:
         raise HTTPException(404, "Jugador no está en la planilla")
+    if data.convocado:
+        pend = (await tarjetas_pendientes(db, [pj.jugador_id], partido_id)).get(pj.jugador_id)
+        if pend:
+            raise HTTPException(409, _texto_pendiente(pj.nombre, pend))
     pj.convocado = data.convocado
     return await _responder(db, p)
 
@@ -467,6 +518,9 @@ async def registrar_evento(partido_id: int, data: EventoIn, db: AsyncSession = D
             raise HTTPException(400, "Jugador no válido para este equipo")
         if not pj.convocado:
             raise HTTPException(400, "El jugador no está convocado en la planilla")
+        pend = (await tarjetas_pendientes(db, [pj.jugador_id], partido_id)).get(pj.jugador_id)
+        if pend:
+            raise HTTPException(409, _texto_pendiente(pj.nombre, pend))
     elif data.tipo in ("amarilla", "azul", "roja", "autogol"):
         raise HTTPException(400, "Este evento requiere un jugador")
 
@@ -499,7 +553,7 @@ async def registrar_evento(partido_id: int, data: EventoIn, db: AsyncSession = D
     transcurrido = max(0, int(p.duracion_seg - reloj.restante(p)))
     db.add(Evento(
         partido_id=partido_id, tipo=data.tipo, equipo_id=data.equipo_id, pj_id=data.pj_id,
-        periodo=p.periodo, segundo=transcurrido,
+        periodo=p.periodo, segundo=transcurrido, **(await _valor_tarjeta(db, data.tipo)),
     ))
     await db.flush()
     await aplicar_reglas(db, p, data.pj_id)
@@ -515,6 +569,8 @@ async def eliminar_evento(partido_id: int, evento_id: int, db: AsyncSession = De
     if ev.motivo:
         raise HTTPException(
             400, "Esta tarjeta es automática: para quitarla elimina la falta o la amarilla que la originó")
+    if ev.tipo in ("amarilla", "azul") and ev.valor > 0 and ev.pagada:
+        raise HTTPException(409, "Esta tarjeta ya está pagada. El administrador debe quitar el pago (menú Tarjetas) antes de eliminarla.")
     pj_id, tipo, equipo_id = ev.pj_id, ev.tipo, ev.equipo_id
     await db.delete(ev)
     await db.flush()

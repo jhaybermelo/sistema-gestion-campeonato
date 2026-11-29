@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Flag, Pause, Play, Printer, RotateCcw, SkipForward, Timer, UserPlus, Users, WifiOff, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
-import { api, errorToast, fmtFecha, fmtTiempo } from '../api/client'
+import { api, errorToast, fmtFecha, fmtMoneda, fmtTiempo } from '../api/client'
 import { useAuth } from '../auth'
 import { EVENTO, MOTIVO } from '../eventos'
 import {
@@ -155,7 +155,7 @@ function PanelEquipo({ p, lado, activo, lectura, tmUsado, onTiempoMuerto, onEven
   const [nuevo, setNuevo] = useState(false)
   const faltas = lado.faltas[String(p.periodo)] ?? 0
   const limite = faltas >= p.limite_faltas
-  const lista = editando ? lado.jugadores : lado.jugadores.filter((j) => j.convocado)
+  const lista = editando ? lado.jugadores : lado.jugadores.filter((j) => j.convocado || j.tarjetas_pendientes)
   const btn = 'flex h-11 w-full items-center justify-center rounded-md text-sm font-bold transition active:scale-90 disabled:opacity-25 sm:h-9 sm:w-9'
 
   return (
@@ -170,9 +170,9 @@ function PanelEquipo({ p, lado, activo, lectura, tmUsado, onTiempoMuerto, onEven
 
       <div className="space-y-1">
         {lista.map((j) => (
-          <div key={j.id} className={clsx('flex flex-wrap items-center gap-1.5 rounded-lg border-b border-slate-100 px-1 py-1.5', j.fuera && 'bg-red-50', !j.convocado && 'opacity-50')}>
+          <div key={j.id} className={clsx('flex flex-wrap items-center gap-1.5 rounded-lg border-b border-slate-100 px-1 py-1.5', (j.fuera || j.tarjetas_pendientes) && 'bg-red-50', !j.convocado && 'opacity-50')}>
             {editando && (
-              <input type="checkbox" className="h-5 w-5 accent-emerald-600" checked={j.convocado} onChange={(e) => onConvocar(j.id, e.target.checked)} />
+              <input type="checkbox" className="h-5 w-5 accent-emerald-600" checked={j.convocado} disabled={!!j.tarjetas_pendientes} title={j.tarjetas_pendientes ? 'Tiene tarjetas pendientes de pago' : ''} onChange={(e) => onConvocar(j.id, e.target.checked)} />
             )}
             <span className="w-8 text-center text-lg font-extrabold text-emerald-700">{j.numero}</span>
             <span className={clsx('min-w-[100px] flex-1 font-medium', j.fuera && 'text-slate-400 line-through')}>
@@ -184,6 +184,7 @@ function PanelEquipo({ p, lado, activo, lectura, tmUsado, onTiempoMuerto, onEven
                 {j.rojas > 0 && <Chip className="bg-red-600 text-white">{j.rojas}</Chip>}
                 {j.faltas > 0 && <Chip className={j.faltas >= 4 ? 'bg-amber-300 text-amber-900' : 'bg-slate-200 text-slate-700'}>F{j.faltas}</Chip>}
                 {j.fuera && <Chip className="bg-red-600 text-white">FUERA</Chip>}
+                {j.tarjetas_pendientes && <Chip className="bg-red-600 text-white">NO PUEDE JUGAR · tarjeta sin pagar</Chip>}
               </span>
             </span>
             {!editando && !lectura && (
@@ -490,6 +491,24 @@ export default function PartidoLivePage() {
         {!puedeOperar && <p className="mt-3 text-center text-sm text-slate-400">Vista de solo lectura.</p>}
         {puedeOperar && p.estado === 'programado' && <p className="mt-3 text-center text-sm text-slate-400">Revisa la planilla y pulsa <b>Iniciar partido</b>. Los goles, tarjetas y faltas se habilitan al iniciar.</p>}
       </div>
+
+      {/* Jugadores con tarjetas sin pagar: se informa en el siguiente partido y no pueden jugar hasta que se paguen */}
+      {(() => {
+        const bloq = [p.local, p.visitante].flatMap((l) => l.jugadores.filter((j) => j.tarjetas_pendientes).map((j) => ({ l, j })))
+        if (!bloq.length || fin) return null
+        return (
+          <div className="rounded-xl bg-red-50 p-3 text-sm text-red-900 ring-1 ring-red-300" role="alert">
+            <b>Jugadores con tarjetas pendientes de pago — no pueden jugar este partido:</b>
+            <ul className="mt-1 list-disc pl-5">
+              {bloq.map(({ l, j }) => {
+                const t = j.tarjetas_pendientes!
+                return <li key={j.id}><b>#{j.numero} {j.nombre}</b> ({l.nombre}): {[t.amarillas && `${t.amarillas} amarilla${t.amarillas > 1 ? 's' : ''}`, t.azules && `${t.azules} azul${t.azules > 1 ? 'es' : ''}`].filter(Boolean).join(' y ')} · debe {fmtMoneda(t.valor)}</li>
+              })}
+            </ul>
+            <p className="mt-1 text-xs">Quedan habilitados cuando el administrador marque la tarjeta como pagada.</p>
+          </div>
+        )
+      })()}
 
       {/* Planillas */}
       <div className="grid gap-4 lg:grid-cols-2">

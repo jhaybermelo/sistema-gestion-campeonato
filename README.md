@@ -98,6 +98,16 @@ con conexión antes** (la aplicación y los datos del partido quedan guardados e
 - Sin señal no se puede: agregar un jugador nuevo, ni reabrir un partido. Se asume **un solo planillero por partido**.
 - Conviene que el planillero use un **teléfono con batería** (la luz se va también para el computador y el router).
 
+## Tarjetas: cobro y bloqueo
+
+- En **Ajustes** el administrador define el valor de la tarjeta amarilla y de la azul (incluye la azul automática por 5.ª falta
+  o doble amarilla). Cada tarjeta guarda el valor vigente al registrarse; con valor 0 no hay cobro ni bloqueo. La roja no se cobra.
+- En el **siguiente partido** del equipo, el partido avisa qué jugadores tienen tarjetas sin pagar y **no pueden jugar**: quedan sin
+  convocar, no se les puede registrar acciones y el delegado también lo ve en «Mi equipo».
+- Menú **Tarjetas** (solo administrador): jugadores con tarjetas, filtro por categoría / estado / búsqueda, totales (por cobrar, cobrado,
+  bloqueados) y botón para **marcar como pagada** (una, varias, o quitar el pago). Al pagarse, el jugador queda habilitado.
+- Una tarjeta ya pagada no se puede eliminar desde el partido (primero se quita el pago).
+
 ## Configuración (variables de entorno)
 
 | Variable | Por defecto | Descripción |
@@ -113,7 +123,7 @@ con conexión antes** (la aplicación y los datos del partido quedan guardados e
 cd backend
 export ADMIN_PASSWORD=Prueba-1234
 DATABASE_URL=sqlite+aiosqlite:///./data/prueba.db venv/Scripts/python tests/prueba_flujo.py
-# también: tests/prueba_categorias.py, tests/prueba_auth.py, tests/prueba_delegado.py, tests/prueba_amf.py, tests/prueba_sincronizacion.py
+# también: tests/prueba_categorias.py, tests/prueba_auth.py, tests/prueba_delegado.py, tests/prueba_amf.py, tests/prueba_sincronizacion.py, tests/prueba_tarjetas.py
 # (usar una base nueva en cada ejecución)
 ```
 

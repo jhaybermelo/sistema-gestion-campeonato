@@ -13,6 +13,8 @@ export interface Config {
   min_jugadores: number
   cierre_planilla_partido: number
   descanso_min: number
+  valor_amarilla: number
+  valor_azul: number
   fase_goleador: string
   fase_valla: string
   fases: { id: string; nombre: string }[]
@@ -98,6 +100,42 @@ export interface JugadorPlanilla {
   expulsado: boolean // roja
   fuera: boolean // roja o azul: no puede volver a actuar
   salida: 'roja' | 'azul' | null
+  // tarjetas de partidos anteriores sin pagar: no puede jugar hasta que el administrador las marque pagadas
+  tarjetas_pendientes: { amarillas: number; azules: number; valor: number } | null
+}
+
+export interface TarjetaFila {
+  id: number
+  tipo: 'amarilla' | 'azul'
+  motivo: 'quinta_falta' | 'doble_amarilla' | null
+  valor: number
+  pagada: boolean
+  pagada_en: string | null
+  pagada_por: string | null
+  periodo: number
+  segundo: number
+  partido_id: number
+  fecha: string
+  rival: string
+  jugador_id: number
+  numero: number
+  nombre: string
+  equipo_id: number
+  equipo: string
+  categoria_id: number | null
+  categoria: string | null
+}
+
+export interface JugadorPendiente {
+  jugador_id: number
+  numero: number
+  nombre: string
+  equipo_id: number
+  equipo: string
+  categoria: string | null
+  amarillas: number
+  azules: number
+  valor: number
 }
 
 export interface LadoPartido {

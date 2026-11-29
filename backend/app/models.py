@@ -49,6 +49,8 @@ class Config(Base):
     fase_goleador: Mapped[str] = mapped_column(String(20), default="grupos")  # el ranking cuenta desde esta fase
     fase_valla: Mapped[str] = mapped_column(String(20), default="semifinal")
     descanso_min: Mapped[int] = mapped_column(Integer, default=10)  # descanso entre periodos (AMF: 10 min)
+    valor_amarilla: Mapped[int] = mapped_column(Integer, default=0)  # lo que se paga por cada tarjeta (0 = sin costo)
+    valor_azul: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class Categoria(Base):
@@ -136,6 +138,11 @@ class Evento(Base):
     periodo: Mapped[int] = mapped_column(Integer)
     segundo: Mapped[int] = mapped_column(Integer)  # segundos transcurridos dentro del periodo
     creado: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # Cobro de tarjetas (amarilla/azul): el valor se fija al registrarla; mientras no se pague, el jugador no puede jugar.
+    valor: Mapped[int] = mapped_column(Integer, default=0)
+    pagada: Mapped[bool] = mapped_column(Boolean, default=True)
+    pagada_en: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    pagada_por: Mapped[str | None] = mapped_column(String(60), nullable=True)
 
 
 class AccionAplicada(Base):

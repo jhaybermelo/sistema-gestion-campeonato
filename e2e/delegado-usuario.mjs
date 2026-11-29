@@ -54,6 +54,7 @@ await pa.getByRole('button', { name: /Asignar existente/ }).click()
 await pa.locator('select').last().selectOption({ label: 'Carlos Rodríguez (@carlos.r)' })
 await pa.getByRole('button', { name: /^Asignar$/ }).click()
 await pa.getByText('Delegado asignado').waitFor()
+await pa.getByText('@carlos.r').first().waitFor({ timeout: 8000 }).catch(() => {})
 ok(await pa.getByText('@carlos.r').count() > 0, 'asigna a Carlos como delegado también de Cóndores (un delegado, dos equipos)')
 await pa.screenshot({ path: 'du-admin.png', fullPage: true })
 
