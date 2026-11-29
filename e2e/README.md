@@ -21,6 +21,7 @@ ADMIN_PASSWORD=Prueba-1234 node delegado-usuario.mjs # el delegado es un usuario
 ADMIN_PASSWORD=Prueba-1234 node grupos.mjs     # categorías con grupos: crear, asignar equipos, tabla por grupo, goleador general
 ADMIN_PASSWORD=Prueba-1234 node cierre.mjs     # Ajustes: la planilla se cierra al iniciar el partido n.º N (1, 2… o nunca)
 ADMIN_PASSWORD=Prueba-1234 node sinsenal.mjs     # registro sin señal: acciones guardadas en el teléfono y enviadas al volver, con su hora real
+ADMIN_PASSWORD=Prueba-1234 node desempate.mjs    # desempate de la tabla (3.4) y sorteo registrado por el administrador
 ADMIN_PASSWORD=Prueba-1234 node tarjetas.mjs     # tarjetas: valor en Ajustes, bloqueo en el siguiente partido, vista admin y pagos
 ADMIN_PASSWORD=Prueba-1234 node delegado-partido.mjs # el delegado ve en vivo el partido de su equipo, sin poder actuar
 ```

@@ -206,6 +206,9 @@ export interface FilaTabla {
   gc: number
   dg: number
   pts: number
+  desempate: string | null // criterio que lo ubicó sobre el equipo que le sigue en puntos
+  empate_sin_resolver: boolean // empatan en todo: falta el sorteo
+  sorteo: number | null
 }
 
 export interface FilaJugadorStats {

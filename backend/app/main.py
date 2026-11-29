@@ -24,7 +24,7 @@ def _migrar(conn):
     insp = inspect(conn)
     nuevas = {
         "categorias": [("num_grupos", "INTEGER NOT NULL DEFAULT 1")],
-        "equipos": [("categoria_id", "INTEGER REFERENCES categorias(id)"), ("grupo", "VARCHAR(2)")],
+        "equipos": [("categoria_id", "INTEGER REFERENCES categorias(id)"), ("grupo", "VARCHAR(2)"), ("sorteo", "INTEGER")],
         "jugadores": [("anio_nacimiento", "INTEGER")],
         "partidos": [
             ("fase", "VARCHAR(20) NOT NULL DEFAULT 'grupos'"),

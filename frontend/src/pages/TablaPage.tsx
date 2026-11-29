@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { api } from '../api/client'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowDown, ArrowUp } from 'lucide-react'
+import toast from 'react-hot-toast'
+import { api, errorToast } from '../api/client'
 import { useCategorias } from '../api/hooks'
 import { useAuth } from '../auth'
 import type { FilaTabla } from '../types'
@@ -24,7 +26,10 @@ function Tabla({ filas }: { filas: FilaTabla[] }) {
           {filas.map((r, i) => (
             <tr key={r.equipo_id} className="border-t border-slate-100">
               <td className={`${num} font-bold text-slate-400`}>{i + 1}</td>
-              <td className="px-1.5 py-2 font-semibold sm:px-2">{r.equipo}</td>
+              <td className="px-1.5 py-2 font-semibold sm:px-2">
+                {r.equipo}
+                {r.desempate && <div className={`text-[11px] font-normal ${r.empate_sin_resolver ? 'text-amber-700' : 'text-slate-400'}`}>Desempate: {r.desempate}</div>}
+              </td>
               <td className={num}>{r.pj}</td><td className={extra}>{r.pg}</td><td className={extra}>{r.pe}</td><td className={extra}>{r.pp}</td>
               <td className={num}>{r.gf}</td><td className={num}>{r.gc}</td>
               <td className={num}>{r.dg > 0 ? `+${r.dg}` : r.dg}</td>
@@ -37,8 +42,48 @@ function Tabla({ filas }: { filas: FilaTabla[] }) {
   )
 }
 
+/** Solo administrador: registra el resultado del sorteo cuando equipos empatan en todos los criterios. */
+function Sorteo({ filas }: { filas: FilaTabla[] }) {
+  const qc = useQueryClient()
+  const empatados = filas.filter((f) => f.empate_sin_resolver)
+  const porPuntos = [...new Set(empatados.map((f) => f.pts))]
+  const [orden, setOrden] = useState<Record<number, number[]>>({})
+  const guardar = useMutation({
+    mutationFn: async (ids: number[]) => (await api.put('/tabla/sorteo', { equipo_ids: ids })).data,
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['tabla'] }); toast.success('Sorteo registrado') },
+    onError: errorToast,
+  })
+  if (!porPuntos.length) return null
+  return (
+    <div className="mt-3 space-y-3">
+      {porPuntos.map((pts) => {
+        const eq = empatados.filter((f) => f.pts === pts)
+        const ids = orden[pts] ?? eq.map((f) => f.equipo_id)
+        const mover = (i: number, d: number) => { const n = [...ids]; [n[i], n[i + d]] = [n[i + d], n[i]]; setOrden({ ...orden, [pts]: n }) }
+        return (
+          <div key={pts} className="rounded-xl bg-amber-50 p-3 ring-1 ring-amber-300">
+            <b className="text-sm text-amber-900">Empate sin resolver ({pts} pts): {eq.length === 2 ? 'sorteo por lanzamiento de moneda' : 'sorteo por balotas'}</b>
+            <p className="text-xs text-amber-800">Empatan en todos los criterios. Ordénalos según el resultado del sorteo (el de arriba queda mejor ubicado).</p>
+            <ol className="mt-2 space-y-1">
+              {ids.map((id, i) => (
+                <li key={id} className="flex items-center gap-2 rounded-lg bg-white px-3 py-1.5 text-sm">
+                  <span className="w-5 font-bold text-slate-400">{i + 1}</span>
+                  <span className="flex-1 font-semibold">{eq.find((f) => f.equipo_id === id)?.equipo}</span>
+                  <button type="button" aria-label="Subir" className="btn btn-sec !p-2" disabled={i === 0} onClick={() => mover(i, -1)}><ArrowUp size={16} /></button>
+                  <button type="button" aria-label="Bajar" className="btn btn-sec !p-2" disabled={i === ids.length - 1} onClick={() => mover(i, 1)}><ArrowDown size={16} /></button>
+                </li>
+              ))}
+            </ol>
+            <button className="btn btn-pri mt-2" disabled={guardar.isPending} onClick={() => guardar.mutate(ids)}>Guardar resultado del sorteo</button>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 export default function TablaPage() {
-  const { esDelegado } = useAuth()
+  const { esDelegado, esAdmin } = useAuth()
   const [cat, setCat] = useState('')
   const { data: categorias = [] } = useCategorias()
   // Un delegado ve una categoría concreta (la tabla mezclando categorías no tiene sentido).
@@ -81,10 +126,12 @@ export default function TablaPage() {
             </h3>
           )}
           <Tabla filas={s.filas} />
+          {esAdmin && <Sorteo filas={s.filas} />}
         </div>
       ))}
       <p className="text-xs text-slate-500">
-        Solo cuentan los partidos finalizados de la fase de grupos, dentro de cada grupo. Desempate: diferencia de gol, luego goles a favor.
+        Solo cuentan los partidos finalizados de la fase de grupos, dentro de cada grupo. Desempate (reglamento 3.4): entre dos equipos, enfrentamiento directo, diferencia de goles, goles a favor, menos goles en contra, partidos ganados y sorteo;
+        entre tres o más, lo mismo sin el enfrentamiento directo (sorteo por balotas).
         En pantalla ancha se muestran también PG, PE y PP.
       </p>
     </div>

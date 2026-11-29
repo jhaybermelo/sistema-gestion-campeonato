@@ -73,6 +73,8 @@ class Equipo(Base):
     delegado: Mapped[str] = mapped_column(String(100), default="")
     telefono: Mapped[str] = mapped_column(String(40), default="")
     activo: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Resultado del sorteo de desempate (1 = primero), lo registra el administrador cuando todo lo demás empata
+    sorteo: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class Jugador(Base):

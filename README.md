@@ -108,6 +108,13 @@ con conexión antes** (la aplicación y los datos del partido quedan guardados e
   bloqueados) y botón para **marcar como pagada** (una, varias, o quitar el pago). Al pagarse, el jugador queda habilitado.
 - Una tarjeta ya pagada no se puede eliminar desde el partido (primero se quita el pago).
 
+## Desempate de la tabla (reglamento 3.4)
+
+Con igualdad de puntos, dentro de cada grupo: **entre dos equipos** enfrentamiento directo, diferencia de goles, goles a favor,
+menos goles en contra, partidos ganados y sorteo (moneda); **entre tres o más** lo mismo sin el enfrentamiento directo (sorteo por balotas).
+La tabla indica el criterio que decidió cada posición. Si empatan en todo, el administrador registra el resultado del sorteo en la propia
+tabla (`PUT /api/tabla/sorteo`). Sin partidos jugados no se marcan empates.
+
 ## Configuración (variables de entorno)
 
 | Variable | Por defecto | Descripción |
@@ -123,7 +130,7 @@ con conexión antes** (la aplicación y los datos del partido quedan guardados e
 cd backend
 export ADMIN_PASSWORD=Prueba-1234
 DATABASE_URL=sqlite+aiosqlite:///./data/prueba.db venv/Scripts/python tests/prueba_flujo.py
-# también: tests/prueba_categorias.py, tests/prueba_auth.py, tests/prueba_delegado.py, tests/prueba_amf.py, tests/prueba_sincronizacion.py, tests/prueba_tarjetas.py
+# también: tests/prueba_categorias.py, tests/prueba_auth.py, tests/prueba_delegado.py, tests/prueba_amf.py, tests/prueba_sincronizacion.py, tests/prueba_tarjetas.py, tests/prueba_desempate.py
 # (usar una base nueva en cada ejecución)
 ```
 

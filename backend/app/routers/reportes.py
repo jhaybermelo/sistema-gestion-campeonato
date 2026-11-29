@@ -2,11 +2,13 @@ import json
 from collections import Counter, defaultdict
 from datetime import date, datetime, time
 
-from fastapi import APIRouter, Depends, Response
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Response
+from pydantic import BaseModel, Field
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
+from app.desempate import ordenar_grupo
 from app.deps import ambito_actual, solo_admin
 from app.fases import FASES, NOMBRE, desde
 from app.models import Base, Categoria, Config, Equipo, Evento, Jugador, Partido, PartidoJugador
@@ -62,7 +64,7 @@ async def tabla_posiciones(
         t[e.id] = dict(
             equipo_id=e.id, equipo=e.nombre, categoria_id=e.categoria_id, categoria=cat.nombre if cat else None,
             grupo=e.grupo if cat and cat.num_grupos > 1 else None,
-            pj=0, pg=0, pe=0, pp=0, gf=0, gc=0, dg=0, pts=0,
+            pj=0, pg=0, pe=0, pp=0, gf=0, gc=0, dg=0, pts=0, sorteo=e.sorteo,
         )
     finalizados = list((await db.execute(
         select(Partido).where(Partido.estado == "finalizado", Partido.fase == "grupos")
@@ -73,6 +75,7 @@ async def tabla_posiciones(
         qe = select(Evento).where(Evento.partido_id.in_(ids), Evento.tipo.in_(["gol", "autogol"]))
         for ev in (await db.execute(qe)).scalars():
             evs[ev.partido_id].append(ev)
+    resultados: dict = defaultdict(list)  # (local, visitante) -> [(goles local, goles visitante)] para el desempate
     for p in finalizados:
         if p.local_id not in t or p.visitante_id not in t:
             continue
@@ -80,6 +83,7 @@ async def tabla_posiciones(
         if L["grupo"] != V["grupo"]:
             continue  # nunca debería ocurrir: la fase de grupos solo enfrenta equipos del mismo grupo
         a, b = goles_por_equipo(evs[p.id], p.local_id, p.visitante_id)
+        resultados[(p.local_id, p.visitante_id)].append((a, b))
         L["pj"] += 1; V["pj"] += 1
         L["gf"] += a; L["gc"] += b; V["gf"] += b; V["gc"] += a
         if a > b:
@@ -90,7 +94,45 @@ async def tabla_posiciones(
             L["pe"] += 1; V["pe"] += 1; L["pts"] += cfg.pts_empate; V["pts"] += cfg.pts_empate
     for r in t.values():
         r["dg"] = r["gf"] - r["gc"]
-    return sorted(t.values(), key=lambda r: (r["categoria"] or "", r["grupo"] or "", -r["pts"], -r["dg"], -r["gf"], r["equipo"]))
+    # Orden por categoría y grupo; dentro de cada uno, puntos y criterios de desempate (reglamento 3.4)
+    secciones: dict[tuple, list[dict]] = defaultdict(list)
+    for r in t.values():
+        secciones[(r["categoria"] or "", r["grupo"] or "")].append(r)
+    out: list[dict] = []
+    for clave in sorted(secciones):
+        out.extend(ordenar_grupo(secciones[clave], resultados, cfg.pts_ganado, cfg.pts_empate, cfg.pts_perdido))
+    return out
+
+
+class SorteoIn(BaseModel):
+    equipo_ids: list[int] = Field(min_length=2, max_length=30)  # en el orden que salió en el sorteo
+
+
+@router.put("/tabla/sorteo", dependencies=[Depends(solo_admin)])
+async def registrar_sorteo(data: SorteoIn, db: AsyncSession = Depends(get_db)):
+    """Registra el resultado del sorteo de desempate (moneda o balotas): el primero de la lista queda mejor ubicado."""
+    if len(set(data.equipo_ids)) != len(data.equipo_ids):
+        raise HTTPException(400, "Un equipo no puede repetirse en el sorteo")
+    eqs = {e.id: e for e in (await db.execute(select(Equipo).where(Equipo.id.in_(data.equipo_ids)))).scalars()}
+    if len(eqs) != len(data.equipo_ids):
+        raise HTTPException(404, "Algún equipo no existe")
+    if len({(e.categoria_id, e.grupo) for e in eqs.values()}) != 1:
+        raise HTTPException(400, "El sorteo es entre equipos de la misma categoría y grupo")
+    for i, eid in enumerate(data.equipo_ids, start=1):
+        eqs[eid].sorteo = i
+    await db.commit()
+    return {"ok": True}
+
+
+@router.delete("/tabla/sorteo", dependencies=[Depends(solo_admin)])
+async def borrar_sorteo(categoria_id: int | None = None, db: AsyncSession = Depends(get_db)):
+    """Borra los sorteos registrados (de una categoría o de todas)."""
+    q = update(Equipo).values(sorteo=None)
+    if categoria_id is not None:
+        q = q.where(Equipo.categoria_id == categoria_id)
+    await db.execute(q)
+    await db.commit()
+    return {"ok": True}
 
 
 @router.get("/estadisticas")
