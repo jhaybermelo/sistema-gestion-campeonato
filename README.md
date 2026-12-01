@@ -51,6 +51,17 @@ Al **crear una categoría** se define cuántos grupos tiene (1 a 16: Grupo A, B,
 - El **goleador es general de la categoría** (mezcla todos los grupos), igual que la valla menos vencida.
 - Un equipo con partidos de la fase de grupos no puede cambiar de grupo; una categoría no puede reducir sus grupos si hay equipos en los que desaparecerían.
 
+## Derrotero (fixture)
+La sección **Derrotero** arma el *todos contra todos* de la fase de grupos de cada categoría, grupo por grupo, repartido en fechas
+(Fecha 1, Fecha 2…; con número impar de equipos, en cada fecha descansa uno). No hay que generarlo ni guardarlo: se calcula con los equipos activos.
+- Cada cruce muestra si está **pendiente**, **programado** (día, hora, cancha) o su **resultado**. Cuenta cualquier partido de la fase de grupos entre esos dos equipos, aunque se haya creado a mano o con local y visitante invertidos.
+- El administrador **marca los cruces** que se juegan un mismo día (o toda una fecha), escoge el día, la hora del primer partido, los minutos entre partidos y la cancha, y pulsa *Programar*. Se crean todos o ninguno, con la jornada «Fecha N».
+- Avisa si un equipo quedaría con dos partidos el mismo día. Un cruce que ya tiene su partido no se puede volver a programar.
+- El filtro por equipo muestra sus cruces y **contra quién le falta jugar**.
+- **Reprogramar:** un partido que aún no se juega puede cambiar de día, hora, cancha o jornada con el botón *Reprogramar* (en el derrotero y en *Partidos*). Solo el administrador.
+- **Reporte PDF:** el botón *Reporte PDF* abre el derrotero listo para imprimir (de la categoría, o solo del equipo filtrado): cada grupo con sus fechas, quién descansa, día, hora, cancha y resultado, y al final la *programación por día*. Se guarda con *Imprimir / Guardar PDF*.
+- En *Nuevo partido*, en la fase de grupos, el rival solo ofrece los equipos del grupo con los que **aún no ha jugado** (ni tiene partido programado).
+
 ## Fases y rankings
 Cada partido tiene una **fase**: Fase de grupos, Octavos, Cuartos, Semifinal, Tercer puesto o Final.
 En *Ajustes* se elige desde qué fase cuenta cada ranking; cuenta esa fase y las posteriores

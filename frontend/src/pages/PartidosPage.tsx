@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileText, Plus, Trash2, X } from 'lucide-react'
+import { CalendarClock, FileText, Plus, Trash2, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { api, errorToast, fmtFecha } from '../api/client'
 import { useAuth } from '../auth'
+import ReprogramarPartido from '../components/ReprogramarPartido'
 import type { Config, Equipo, PartidoDetalle, PartidoResumen } from '../types'
 
 const ETIQUETA = { programado: 'Programado', en_juego: 'En juego', finalizado: 'Finalizado' } as const
@@ -28,6 +29,18 @@ function NuevoPartido({ onClose }: { onClose: () => void }) {
   const [jornada, setJornada] = useState('')
   const [fase, setFase] = useState('grupos')
   const { data: cfg } = useQuery({ queryKey: ['config'], queryFn: async () => (await api.get<Config>('/config')).data })
+  const { data: partidos = [] } = useQuery({
+    queryKey: ['partidos'],
+    queryFn: async () => (await api.get<PartidoResumen[]>('/partidos')).data,
+  })
+  // Fase de grupos: rivales con los que el local ya jugó o ya tiene partido programado (no se repiten).
+  const yaEnfrentados = new Set(
+    fase === 'grupos' && local
+      ? partidos.filter((p) => p.fase === 'grupos' && (String(p.local_id) === local || String(p.visitante_id) === local))
+        .map((p) => (String(p.local_id) === local ? p.visitante_id : p.local_id))
+      : [],
+  )
+  const nombresEnfrentados = activos.filter((e) => yaEnfrentados.has(e.id)).map((e) => e.nombre)
 
   const crear = useMutation({
     mutationFn: async () =>
@@ -83,12 +96,13 @@ function NuevoPartido({ onClose }: { onClose: () => void }) {
               <label className="lbl">Equipo visitante</label>
               <select className="input" value={visit} onChange={(e) => setVisit(e.target.value)}>
                 <option value="">Seleccionar…</option>
-                {activos.filter((e) => String(e.id) !== local && (!local || (e.categoria_id === catLocal && (fase !== 'grupos' || !eqLocal?.grupo || e.grupo === eqLocal.grupo)))).map((e) => (
+                {activos.filter((e) => String(e.id) !== local && !yaEnfrentados.has(e.id) && (!local || (e.categoria_id === catLocal && (fase !== 'grupos' || !eqLocal?.grupo || e.grupo === eqLocal.grupo)))).map((e) => (
                   <option key={e.id} value={e.id}>{e.nombre}{e.categoria ? ` — ${e.categoria}` : ''}{e.grupo ? ` · Grupo ${e.grupo}` : ''}</option>
                 ))}
               </select>
               {visit && <p className="mt-1 text-xs text-slate-500">{nJ(visit)} jugadores se cargarán solos</p>}
-              {local && <p className="mt-1 text-xs text-emerald-700">{fase === 'grupos' && eqLocal?.grupo ? `Fase de grupos: solo rivales del Grupo ${eqLocal.grupo}.` : 'Solo se muestran rivales de la misma categoría.'}</p>}
+              {local && <p className="mt-1 text-xs text-emerald-700">{fase === 'grupos' ? `Fase de grupos: solo rivales${eqLocal?.grupo ? ` del Grupo ${eqLocal.grupo}` : ''} con los que aún no ha jugado.` : 'Solo se muestran rivales de la misma categoría.'}</p>}
+              {nombresEnfrentados.length > 0 && <p className="mt-1 text-xs text-slate-500">Ya jugó o tiene programado contra: {nombresEnfrentados.join(', ')}</p>}
             </div>
             <div>
               <label className="lbl">Fecha</label>
@@ -125,6 +139,7 @@ function NuevoPartido({ onClose }: { onClose: () => void }) {
 
 function Tarjeta({ p, mio, onDelete }: { p: PartidoResumen; mio?: boolean; onDelete: () => void }) {
   const { esAdmin, puedeOperar } = useAuth()
+  const [reprogramar, setReprogramar] = useState(false)
   return (
     <div className={clsx('card flex flex-wrap items-center gap-3', mio && 'ring-2 ring-emerald-400')}>
       <Link to={`/partidos/${p.id}`} className="min-w-[240px] flex-1">
@@ -146,7 +161,9 @@ function Tarjeta({ p, mio, onDelete }: { p: PartidoResumen; mio?: boolean; onDel
       </span>
       <Link to={`/partidos/${p.id}`} className="btn btn-pri">{!puedeOperar ? (p.estado === 'en_juego' ? 'Ver en vivo' : 'Ver') : p.estado === 'finalizado' ? 'Ver' : p.estado === 'en_juego' ? 'Continuar' : 'Abrir'}</Link>
       {p.estado === 'finalizado' && <Link to={`/partidos/${p.id}/acta`} target="_blank" className="btn btn-sec"><FileText size={16} /> Acta</Link>}
+      {esAdmin && p.estado === 'programado' && <button className="btn btn-sec" title="Reprogramar: cambiar día, hora o cancha" onClick={() => setReprogramar(true)}><CalendarClock size={16} /> Reprogramar</button>}
       {esAdmin && <button className="btn btn-sec" title="Eliminar" onClick={onDelete}><Trash2 size={16} /></button>}
+      {reprogramar && <ReprogramarPartido p={p} onClose={() => setReprogramar(false)} />}
     </div>
   )
 }

@@ -16,7 +16,7 @@ from app.routers import auth, usuarios
 from app.security import hash_password
 from app.sincronizacion import SincronizacionMiddleware
 import secrets
-from app.routers import categorias, equipos, partidos, reportes, tarjetas
+from app.routers import categorias, derrotero, equipos, partidos, reportes, tarjetas
 
 
 def _migrar(conn):
@@ -100,7 +100,7 @@ app.add_middleware(
 
 app.include_router(auth.router, prefix="/api")
 app.include_router(usuarios.router, prefix="/api")  # ya exige administrador
-for r in (categorias.router, equipos.router, partidos.router, reportes.router, tarjetas.router):
+for r in (categorias.router, derrotero.router, equipos.router, partidos.router, reportes.router, tarjetas.router):
     app.include_router(r, prefix="/api", dependencies=[Depends(usuario_actual)])
 
 # Si el frontend ya fue compilado (frontend/dist), el mismo servidor lo entrega.

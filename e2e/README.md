@@ -25,6 +25,7 @@ ADMIN_PASSWORD=Prueba-1234 node numeros.mjs      # número de juego: se carga en
 ADMIN_PASSWORD=Prueba-1234 node comentarios.mjs  # comentarios del juez en el acta; el delegado ve las actas de su categoría
 ADMIN_PASSWORD=Prueba-1234 node desempate.mjs    # desempate de la tabla (3.4) y sorteo registrado por el administrador
 ADMIN_PASSWORD=Prueba-1234 node tarjetas.mjs     # tarjetas: valor en Ajustes, bloqueo en el siguiente partido, vista admin y pagos
+ADMIN_PASSWORD=Prueba-1234 node derrotero.mjs     # derrotero: todos contra todos por grupo, programar un día, rivales pendientes, reprogramar y reporte PDF
 ADMIN_PASSWORD=Prueba-1234 node delegado-partido.mjs # el delegado ve en vivo el partido de su equipo, sin poder actuar
 ```
 

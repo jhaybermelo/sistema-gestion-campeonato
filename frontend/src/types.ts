@@ -243,3 +243,35 @@ export interface Estadisticas {
   tarjetas: FilaJugadorStats[]
   reglas: { fase_goleador: string; fase_valla: string }
 }
+
+export interface CruceDerrotero {
+  local_id: number
+  local: string
+  visitante_id: number
+  visitante: string
+  partido: {
+    id: number
+    estado: Estado
+    fecha: string
+    hora: string | null
+    cancha: string
+    jornada: string
+    local_id: number
+    visitante_id: number
+    goles_local: number
+    goles_visitante: number
+  } | null
+}
+
+export interface Derrotero {
+  categoria_id: number
+  categoria: string
+  num_grupos: number
+  grupos: {
+    grupo: string | null
+    equipos: { id: number; nombre: string }[]
+    fechas: { numero: number; cruces: CruceDerrotero[]; descansa_id: number | null; descansa: string | null }[]
+    total: number
+    programados: number
+  }[]
+}

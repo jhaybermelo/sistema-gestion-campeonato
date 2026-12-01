@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { NavLink, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3, CalendarDays, CreditCard, LayoutDashboard, Layers, LogOut, Settings, Shield, Trophy, UserCircle, Users } from 'lucide-react'
+import { BarChart3, CalendarDays, CreditCard, LayoutDashboard, Layers, ListOrdered, LogOut, Settings, Shield, Trophy, UserCircle, Users } from 'lucide-react'
 import clsx from 'clsx'
 import { api } from './api/client'
 import { useAuth } from './auth'
@@ -9,6 +9,8 @@ import type { Config } from './types'
 import LoginPage from './pages/LoginPage'
 import MiEquipoPage from './pages/MiEquipoPage'
 import PartidosPage from './pages/PartidosPage'
+import DerroteroPage from './pages/DerroteroPage'
+import DerroteroReportePage from './pages/DerroteroReportePage'
 import PartidoLivePage from './pages/PartidoLivePage'
 import ActaPage from './pages/ActaPage'
 import EquiposPage from './pages/EquiposPage'
@@ -24,6 +26,7 @@ import CuentaPage from './pages/CuentaPage'
 const TABS = [
   { to: '/mi-equipo', label: 'Mi equipo', icon: LayoutDashboard, roles: ['delegado'] },
   { to: '/partidos', label: 'Partidos', icon: CalendarDays, roles: ['admin', 'planillero', 'delegado'] },
+  { to: '/derrotero', label: 'Derrotero', icon: ListOrdered, roles: ['admin', 'planillero', 'delegado'] },
   { to: '/categorias', label: 'Categorías', icon: Layers, roles: ['admin'] },
   { to: '/equipos', label: 'Equipos', icon: Shield, roles: ['admin', 'delegado'] },
   { to: '/tabla', label: 'Tabla', icon: Trophy, roles: ['admin', 'planillero', 'delegado'] },
@@ -100,10 +103,12 @@ export default function App() {
   return (
     <Routes>
       <Route path="/partidos/:id/acta" element={<ActaPage />} />
+      <Route path="/derrotero/:cat/reporte" element={<DerroteroReportePage />} />
       <Route element={<Layout />}>
         <Route path="/mi-equipo" element={<MiEquipoPage />} />
         <Route path="/partidos" element={<PartidosPage />} />
         <Route path="/partidos/:id" element={<PartidoLivePage />} />
+        <Route path="/derrotero" element={<DerroteroPage />} />
         <Route path="/tabla" element={<TablaPage />} />
         <Route path="/estadisticas" element={<EstadisticasPage />} />
         <Route path="/cuenta" element={<CuentaPage />} />

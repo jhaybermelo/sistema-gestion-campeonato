@@ -325,8 +325,8 @@ async def listar_partidos(db: AsyncSession = Depends(get_db), amb: set[int] | No
     return out
 
 
-@router.post("/partidos", status_code=201, dependencies=[Depends(solo_admin)])
-async def crear_partido(data: PartidoIn, db: AsyncSession = Depends(get_db)):
+async def nuevo_partido(db: AsyncSession, data: PartidoIn) -> Partido:
+    """Valida y agrega el partido con su planilla (sin confirmar la transacción)."""
     if data.local_id == data.visitante_id:
         raise HTTPException(400, "El equipo local y el visitante deben ser distintos")
     eqs = []
@@ -355,13 +355,13 @@ async def crear_partido(data: PartidoIn, db: AsyncSession = Depends(get_db)):
             partido_id=p.id, equipo_id=j.equipo_id, jugador_id=j.id,
             numero=j.numero, nombre=j.nombre, documento=j.documento,
         ))
-    await db.commit()
-    # La respuesta muestra el estado de AHORA (aunque la acción se aplicara con su hora original).
-    token = reloj.fijar_ahora(None)
-    try:
-        return await detalle(db, p)
-    finally:
-        reloj.restaurar_ahora(token)
+    return p
+
+
+@router.post("/partidos", status_code=201, dependencies=[Depends(solo_admin)])
+async def crear_partido(data: PartidoIn, db: AsyncSession = Depends(get_db)):
+    p = await nuevo_partido(db, data)
+    return await _responder(db, p)
 
 
 @router.get("/partidos/{partido_id}")

@@ -83,6 +83,11 @@ class PartidoIn(In):
     fase: Fase = "grupos"
 
 
+class ProgramarIn(In):
+    """Cruces del derrotero que se programan de una vez (todos o ninguno)."""
+    partidos: list[PartidoIn] = Field(min_length=1, max_length=200)
+
+
 class PartidoEdit(In):
     fecha: date
     hora: time | None = None
