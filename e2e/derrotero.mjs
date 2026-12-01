@@ -79,15 +79,16 @@ ok(rp.fecha === '2026-12-20' && rp.hora === '16:30' && rp.cancha === 'Polideport
 
 // Reporte PDF del equipo filtrado
 const [rep] = await Promise.all([pa.context().waitForEvent('page'), pa.getByRole('link', { name: /Reporte PDF/ }).click()])
-await rep.getByText('Programación por día').waitFor()
+await rep.getByText('Derrotero — Fase de grupos').waitFor()
 const tr = (await rep.locator('body').innerText()).replace(/\s+/g, ' ')
 ok(tr.includes(`Equipo: ${jugo.local}`) && /Domingo 20\/12\/2026 16:30 Polideportivo/.test(tr) && /Por programar/.test(tr), 'el reporte del equipo muestra sus partidos, el reprogramado y los que faltan por programar')
+ok(/DOMINGO 20 DE DICIEMBRE DE 2026/.test(tr) && new RegExp(`4:30 P\.M\. ${jugo.local} Vrs ${jugo.visitante}`, 'i').test(tr), 'la programación sale por día con hora A.M./P.M. y «Vrs»')
 ok(await rep.getByRole('button', { name: /Imprimir \/ Guardar PDF/ }).count() === 1, 'el reporte tiene el botón Imprimir / Guardar PDF')
 await rep.emulateMedia({ media: 'print' })
 const pdf = await rep.pdf({ format: 'Letter', ...(FOTOS ? { path: FOTOS + '/derrotero-equipo.pdf' } : {}) })
 ok(pdf.length > 5000 && pdf.subarray(0, 4).toString() === '%PDF', `se genera el PDF (${Math.round(pdf.length / 1024)} KB)`)
 await rep.goto(BASE + `/derrotero/${cat.id}/reporte`)
-await rep.getByText('Programación por día').waitFor()
+await rep.getByText('Derrotero — Fase de grupos').waitFor()
 if (FOTOS) { await rep.emulateMedia({ media: 'screen' }); await rep.screenshot({ path: FOTOS + '/derrotero-reporte.png', fullPage: true }); await rep.pdf({ format: 'Letter', path: FOTOS + '/derrotero-categoria.pdf' }) }
 const tc = (await rep.locator('body').innerText()).replace(/\s+/g, ' ')
 ok(/Grupo A \(2 de 10 partidos programados\)/.test(tc) && /Grupo B \(0 de 6/.test(tc) && /Descansa: /.test(tc), 'el reporte de la categoría trae los dos grupos con sus fechas y quién descansa')

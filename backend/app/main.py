@@ -23,7 +23,7 @@ def _migrar(conn):
     """Agrega columnas nuevas a bases de datos ya creadas (sin perder datos)."""
     insp = inspect(conn)
     nuevas = {
-        "categorias": [("num_grupos", "INTEGER NOT NULL DEFAULT 1")],
+        "categorias": [("num_grupos", "INTEGER NOT NULL DEFAULT 1"), ("rama", "VARCHAR(10) NOT NULL DEFAULT ''")],
         "equipos": [("categoria_id", "INTEGER REFERENCES categorias(id)"), ("grupo", "VARCHAR(2)"), ("sorteo", "INTEGER")],
         "jugadores": [("anio_nacimiento", "INTEGER")],
         "partidos": [
@@ -51,6 +51,7 @@ def _migrar(conn):
             ("valor_amarilla", "INTEGER NOT NULL DEFAULT 0"),
             ("valor_azul", "INTEGER NOT NULL DEFAULT 0"),
             ("valor_roja", "INTEGER NOT NULL DEFAULT 0"),
+            ("encabezado_derrotero", "VARCHAR(200) NOT NULL DEFAULT ''"),
         ],
     }
     for tabla, cols in nuevas.items():

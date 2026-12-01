@@ -61,6 +61,10 @@ La sección **Derrotero** arma el *todos contra todos* de la fase de grupos de c
 - **Reprogramar:** un partido que aún no se juega puede cambiar de día, hora, cancha o jornada con el botón *Reprogramar* (en el derrotero y en *Partidos*). Solo el administrador.
 - **Reporte PDF:** el botón *Reporte PDF* abre el derrotero listo para imprimir (de la categoría, o solo del equipo filtrado): cada grupo con sus fechas, quién descansa, día, hora, cancha y resultado, y al final la *programación por día*. Se guarda con *Imprimir / Guardar PDF*.
 - En *Nuevo partido*, en la fase de grupos, el rival solo ofrece los equipos del grupo con los que **aún no ha jugado** (ni tiene partido programado).
+- **Programación PDF:** todos los partidos de todas las categorías, un bloque por día («LUNES 14 DE DICIEMBRE DE 2026») con
+  HORA · EQUIPO *Vrs* EQUIPO · RAMA · CATEG. · GRUPO, filtrable por fechas y categoría. El título de los reportes es el
+  **Encabezado del derrotero** de *Ajustes* (vacío = nombre del campeonato). La **rama** (masculina, femenina o mixta) se indica en cada categoría;
+  la columna RAMA solo aparece si alguna categoría la tiene.
 
 ## Fases y rankings
 Cada partido tiene una **fase**: Fase de grupos, Octavos, Cuartos, Semifinal, Tercer puesto o Final.

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, CalendarClock, CalendarPlus, FileDown } from 'lucide-react'
+import { AlertTriangle, CalendarClock, CalendarDays, CalendarPlus, FileDown } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { api, errorToast, fmtFecha } from '../api/client'
@@ -116,6 +116,9 @@ export default function DerroteroPage() {
               <FileDown size={16} /> Reporte PDF
             </Link>
           )}
+          <Link to="/programacion/reporte" target="_blank" className="btn btn-sec">
+            <CalendarDays size={16} /> Programación PDF
+          </Link>
           <select className="input !w-auto" value={cat} onChange={(e) => setCat(e.target.value)}>
             {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}{c.num_grupos > 1 ? ` (${c.num_grupos} grupos)` : ''}</option>)}
           </select>

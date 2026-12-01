@@ -60,6 +60,7 @@ class Config(Base):
     valor_amarilla: Mapped[int] = mapped_column(Integer, default=0)  # lo que se paga por cada tarjeta (0 = sin costo)
     valor_azul: Mapped[int] = mapped_column(Integer, default=0)
     valor_roja: Mapped[int] = mapped_column(Integer, default=0)
+    encabezado_derrotero: Mapped[str] = mapped_column(String(200), default="")  # título de los reportes del derrotero ("" = el nombre)
 
 
 class Categoria(Base):
@@ -71,6 +72,7 @@ class Categoria(Base):
     anio_minimo: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Grupos de la fase de grupos (A, B, C…). 1 = sin grupos: una sola tabla.
     num_grupos: Mapped[int] = mapped_column(Integer, default=1)
+    rama: Mapped[str] = mapped_column(String(10), default="")  # masculina | femenina | mixta | "" (sin indicar)
 
 
 class Equipo(Base):

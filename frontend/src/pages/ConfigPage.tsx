@@ -41,6 +41,11 @@ export default function ConfigPage() {
           <label className="lbl">Nombre del campeonato</label>
           <input className="input" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} />
         </div>
+        <div>
+          <label className="lbl">Encabezado del derrotero y la programación (reportes PDF)</label>
+          <input className="input" maxLength={200} placeholder={f.nombre} value={f.encabezado_derrotero ?? ''} onChange={(e) => setF({ ...f, encabezado_derrotero: e.target.value })} />
+          <p className="mt-1 text-xs text-slate-500">Ej: Campeonato Copa de Fin de Año. Si lo dejas vacío se usa el nombre del campeonato.</p>
+        </div>
         <div className="grid gap-3 sm:grid-cols-3">
           {num('duracion_min', 'Minutos por tiempo')}
           {num('num_tiempos', 'Número de tiempos')}

@@ -64,7 +64,7 @@ async def incumplen(db: AsyncSession, cat: Categoria, equipo_id: int | None = No
 def _cat(c: Categoria, n: int = 0) -> dict:
     return {
         "id": c.id, "nombre": c.nombre, "limita_anio": c.limita_anio, "anio_minimo": c.anio_minimo,
-        "num_equipos": n, "num_grupos": c.num_grupos, "grupos": letras(c.num_grupos),
+        "num_equipos": n, "num_grupos": c.num_grupos, "grupos": letras(c.num_grupos), "rama": c.rama or "",
     }
 
 
@@ -107,7 +107,7 @@ async def crear(data: CategoriaIn, db: AsyncSession = Depends(get_db)):
 async def editar(cid: int, data: CategoriaIn, db: AsyncSession = Depends(get_db)):
     c = await _get(db, cid)
     await _nombre_libre(db, data.nombre, excepto=cid)
-    c.nombre, c.limita_anio, c.anio_minimo = data.nombre, data.limita_anio, data.anio_minimo
+    c.nombre, c.limita_anio, c.anio_minimo, c.rama = data.nombre, data.limita_anio, data.anio_minimo, data.rama
     if data.num_grupos != c.num_grupos:
         equipos = list((await db.execute(select(Equipo).where(Equipo.categoria_id == cid))).scalars())
         if data.num_grupos == 1:

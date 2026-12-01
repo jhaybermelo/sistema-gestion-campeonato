@@ -2,6 +2,8 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Printer } from 'lucide-react'
 import { api, fmtFecha } from '../api/client'
+import { useCategorias } from '../api/hooks'
+import ProgramacionDias, { Encabezado, type FilaProgramacion } from '../components/ProgramacionDias'
 import type { Config, CruceDerrotero, Derrotero } from '../types'
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
@@ -26,6 +28,7 @@ export default function DerroteroReportePage() {
   const eqId = Number(params.get('equipo')) || null
   const { data, isError } = useQuery({ queryKey: ['derrotero', cat], queryFn: async () => (await api.get<Derrotero>(`/derrotero/${cat}`)).data, retry: false })
   const { data: cfg } = useQuery({ queryKey: ['config'], queryFn: async () => (await api.get<Config>('/config')).data })
+  const { data: categorias = [] } = useCategorias()
   if (isError) return <p className="p-6 text-red-600">No se pudo abrir el derrotero: la categoría no existe o no es de tus equipos.</p>
   if (!data) return <p className="p-6">Cargando derrotero…</p>
 
@@ -36,7 +39,13 @@ export default function DerroteroReportePage() {
   // Partidos programados, por día y hora
   const programados = grupos.flatMap((g) => g.fechas.flatMap((f) => f.cruces.filter((c) => c.partido && delEquipo(c)).map((c) => ({ c, g: g.grupo, f: f.numero }))))
     .sort((a, b) => `${a.c.partido!.fecha} ${a.c.partido!.hora ?? '99'}`.localeCompare(`${b.c.partido!.fecha} ${b.c.partido!.hora ?? '99'}`))
-  const dias = [...new Set(programados.map((x) => x.c.partido!.fecha))]
+  const rama = categorias.find((c) => String(c.id) === cat)?.rama ?? null
+  const filas: FilaProgramacion[] = programados.map(({ c, g }) => {
+    const [local, visitante] = lados(c)
+    const p = c.partido!
+    return { id: p.id, fecha: p.fecha, hora: p.hora, local, visitante, cancha: p.cancha, categoria: data.categoria, rama, grupo: g ?? '' }
+  })
+  const titulo = cfg?.encabezado_derrotero?.trim() || cfg?.nombre || 'Campeonato'
 
   const celda = 'border border-black px-2 py-1'
   return (
@@ -44,8 +53,7 @@ export default function DerroteroReportePage() {
       <div className="mb-4 flex justify-end print:hidden">
         <button className="btn btn-pri" onClick={() => window.print()}><Printer size={16} /> Imprimir / Guardar PDF</button>
       </div>
-      <h1 className="text-center text-xl font-bold uppercase">{cfg?.nombre ?? 'Campeonato'}</h1>
-      <h2 className="text-center text-lg font-semibold">Derrotero — Fase de grupos</h2>
+      <Encabezado titulo={titulo} subtitulo="Derrotero — Fase de grupos" />
       <p className="mb-4 text-center text-sm">
         Categoría: <b>{data.categoria}</b>{nombreEquipo && <> · Equipo: <b>{nombreEquipo}</b></>} · Generado el {fmtFecha(new Date().toLocaleDateString('en-CA'))}
       </p>
@@ -98,38 +106,10 @@ export default function DerroteroReportePage() {
         </section>
       ))}
 
-      {dias.length > 0 && (
+      {filas.length > 0 && (
         <section className="break-before-page">
-          <h3 className="mb-2 text-base font-bold">Programación por día</h3>
-          {dias.map((d) => (
-            <div key={d} className="mb-4 break-inside-avoid">
-              <h4 className="mb-1 text-sm font-bold">{diaSemana(d)} {fmtFecha(d)}</h4>
-              <table className="w-full table-fixed border-collapse text-xs">
-                <thead>
-                  <tr className="bg-slate-100">
-                    <th className={`${celda} w-14`}>Hora</th><th className={`${celda} text-left`}>Partido</th>
-                    {data.num_grupos > 1 && <th className={`${celda} w-14`}>Grupo</th>}<th className={`${celda} w-14`}>Fecha</th>
-                    <th className={`${celda} w-28 text-left`}>Cancha</th><th className={`${celda} w-20`}>Resultado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {programados.filter((x) => x.c.partido!.fecha === d).map(({ c, g, f }) => {
-                    const [loc, vis] = lados(c)
-                    return (
-                      <tr key={c.partido!.id}>
-                        <td className={`${celda} text-center`}>{c.partido!.hora ?? '—'}</td>
-                        <td className={celda}>{loc} <span className="text-slate-500">vs</span> {vis}</td>
-                        {data.num_grupos > 1 && <td className={`${celda} text-center`}>{g}</td>}
-                        <td className={`${celda} text-center`}>{f}</td>
-                        <td className={celda}>{c.partido!.cancha}</td>
-                        <td className={`${celda} text-center font-bold`}>{resultado(c)}</td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ))}
+          <Encabezado titulo={titulo} subtitulo="Programación" />
+          <ProgramacionDias filas={filas} />
         </section>
       )}
     </div>

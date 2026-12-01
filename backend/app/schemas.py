@@ -28,6 +28,7 @@ class ConfigIn(In):
     valor_amarilla: int = Field(0, ge=0, le=100_000_000)
     valor_azul: int = Field(0, ge=0, le=100_000_000)
     valor_roja: int = Field(0, ge=0, le=100_000_000)
+    encabezado_derrotero: str = Field("", max_length=200)
 
     @model_validator(mode="after")
     def _minimo_no_supera_maximo(self):
@@ -41,6 +42,7 @@ class CategoriaIn(In):
     limita_anio: bool = False
     anio_minimo: int | None = Field(None, ge=1900, le=2100)
     num_grupos: int = Field(1, ge=1, le=16)
+    rama: Literal["", "masculina", "femenina", "mixta"] = ""
 
     @model_validator(mode="after")
     def _exige_anio(self):

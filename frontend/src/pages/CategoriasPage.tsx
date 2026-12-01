@@ -14,8 +14,9 @@ export default function CategoriasPage() {
   const [limita, setLimita] = useState(false)
   const [anio, setAnio] = useState('')
   const [grupos, setGrupos] = useState('1')
+  const [rama, setRama] = useState<Categoria['rama']>('')
 
-  const limpiar = () => { setEditId(null); setNombre(''); setLimita(false); setAnio(''); setGrupos('1') }
+  const limpiar = () => { setEditId(null); setNombre(''); setLimita(false); setAnio(''); setGrupos('1'); setRama('') }
   const refrescar = () => { qc.invalidateQueries({ queryKey: ['categorias'] }); qc.invalidateQueries({ queryKey: ['equipos'] }); qc.invalidateQueries({ queryKey: ['tabla'] }) }
 
   const nGrupos = Math.min(16, Math.max(1, Number(grupos) || 1))
@@ -23,7 +24,7 @@ export default function CategoriasPage() {
 
   const guardar = useMutation({
     mutationFn: () => {
-      const body = { nombre, limita_anio: limita, anio_minimo: limita ? Number(anio) : anio ? Number(anio) : null, num_grupos: nGrupos }
+      const body = { nombre, limita_anio: limita, anio_minimo: limita ? Number(anio) : anio ? Number(anio) : null, num_grupos: nGrupos, rama }
       return editId ? api.put(`/categorias/${editId}`, body) : api.post('/categorias', body)
     },
     onSuccess: () => { toast.success(editId ? 'Categoría actualizada' : 'Categoría creada'); limpiar(); refrescar() },
@@ -36,7 +37,7 @@ export default function CategoriasPage() {
   })
 
   const editar = (c: Categoria) => {
-    setEditId(c.id); setNombre(c.nombre); setLimita(c.limita_anio); setAnio(c.anio_minimo ? String(c.anio_minimo) : ''); setGrupos(String(c.num_grupos))
+    setEditId(c.id); setNombre(c.nombre); setLimita(c.limita_anio); setAnio(c.anio_minimo ? String(c.anio_minimo) : ''); setGrupos(String(c.num_grupos)); setRama(c.rama ?? '')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   const valido = nombre.trim() && (!limita || Number(anio) >= 1900)
@@ -48,6 +49,17 @@ export default function CategoriasPage() {
         <div>
           <label className="lbl">Nombre</label>
           <input className="input" placeholder="Ej: Máster, Libre, Sub-15" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+        </div>
+
+        <div>
+          <label className="lbl">Rama</label>
+          <select className="input" value={rama} onChange={(e) => setRama(e.target.value as Categoria['rama'])}>
+            <option value="">Sin indicar</option>
+            <option value="masculina">Masculina</option>
+            <option value="femenina">Femenina</option>
+            <option value="mixta">Mixta</option>
+          </select>
+          <p className="mt-1 text-xs text-slate-500">Sale en la columna RAMA de la programación.</p>
         </div>
 
         <div>
@@ -93,7 +105,7 @@ export default function CategoriasPage() {
               <div className="min-w-[160px] flex-1">
                 <div className="font-semibold">{c.nombre}</div>
                 <div className="text-xs text-slate-500">
-                  {c.limita_anio ? `Nacidos en ${c.anio_minimo} o antes` : 'Sin restricción de edad'} · {c.num_equipos} equipo{c.num_equipos === 1 ? '' : 's'}
+                  {c.rama && <>Rama {c.rama} · </>}{c.limita_anio ? `Nacidos en ${c.anio_minimo} o antes` : 'Sin restricción de edad'} · {c.num_equipos} equipo{c.num_equipos === 1 ? '' : 's'}
                   {c.num_grupos > 1 && <> · <b>{c.num_grupos} grupos</b> ({c.grupos.join(', ')})</>}
                 </div>
               </div>

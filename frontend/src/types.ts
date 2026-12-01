@@ -16,6 +16,7 @@ export interface Config {
   valor_amarilla: number
   valor_azul: number
   valor_roja: number
+  encabezado_derrotero: string
   fase_goleador: string
   fase_valla: string
   fases: { id: string; nombre: string }[]
@@ -29,6 +30,7 @@ export interface Categoria {
   num_equipos: number
   num_grupos: number
   grupos: string[]
+  rama: '' | 'masculina' | 'femenina' | 'mixta'
 }
 
 export interface Jugador {
