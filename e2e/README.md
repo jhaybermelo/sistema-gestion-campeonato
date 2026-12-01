@@ -27,6 +27,7 @@ ADMIN_PASSWORD=Prueba-1234 node desempate.mjs    # desempate de la tabla (3.4) y
 ADMIN_PASSWORD=Prueba-1234 node tarjetas.mjs     # tarjetas: valor en Ajustes, bloqueo en el siguiente partido, vista admin y pagos
 ADMIN_PASSWORD=Prueba-1234 node derrotero.mjs     # derrotero: todos contra todos por grupo, programar un día, rivales pendientes, reprogramar y reporte PDF
 ADMIN_PASSWORD=Prueba-1234 node delegado-partido.mjs # el delegado ve en vivo el partido de su equipo, sin poder actuar
+ADMIN_PASSWORD=Prueba-1234 node menu.mjs          # menú: hamburguesa en móvil, grupos con submenú en escritorio, opciones según el rol
 ```
 
 Cada ejecución crea datos de prueba: **borra `backend/data/e2e.db*` antes de repetir**.

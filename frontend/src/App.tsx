@@ -1,11 +1,9 @@
-import { useEffect, useRef } from 'react'
-import { NavLink, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3, CalendarDays, CreditCard, LayoutDashboard, Layers, ListOrdered, LogOut, Settings, Shield, Trophy, UserCircle, Users } from 'lucide-react'
-import clsx from 'clsx'
 import { api } from './api/client'
 import { useAuth } from './auth'
 import type { Config } from './types'
+import Encabezado from './components/Menu'
 import LoginPage from './pages/LoginPage'
 import MiEquipoPage from './pages/MiEquipoPage'
 import PartidosPage from './pages/PartidosPage'
@@ -22,61 +20,12 @@ import UsuariosPage from './pages/UsuariosPage'
 import TarjetasPage from './pages/TarjetasPage'
 import CuentaPage from './pages/CuentaPage'
 
-// 'todos' = admin, planillero y delegado. El planillero no ve Equipos; el delegado sí (sus planillas y las de su categoría).
-const TABS = [
-  { to: '/mi-equipo', label: 'Mi equipo', icon: LayoutDashboard, roles: ['delegado'] },
-  { to: '/partidos', label: 'Partidos', icon: CalendarDays, roles: ['admin', 'planillero', 'delegado'] },
-  { to: '/derrotero', label: 'Derrotero', icon: ListOrdered, roles: ['admin', 'planillero', 'delegado'] },
-  { to: '/categorias', label: 'Categorías', icon: Layers, roles: ['admin'] },
-  { to: '/equipos', label: 'Equipos', icon: Shield, roles: ['admin', 'delegado'] },
-  { to: '/tabla', label: 'Tabla', icon: Trophy, roles: ['admin', 'planillero', 'delegado'] },
-  { to: '/estadisticas', label: 'Goleadores', icon: BarChart3, roles: ['admin', 'planillero', 'delegado'] },
-  { to: '/tarjetas', label: 'Tarjetas', icon: CreditCard, roles: ['admin'] },
-  { to: '/usuarios', label: 'Usuarios', icon: Users, roles: ['admin'] },
-  { to: '/config', label: 'Ajustes', icon: Settings, roles: ['admin'] },
-]
-
 function Layout() {
   const { user, logout } = useAuth()
-  const navRef = useRef<HTMLElement>(null)
-  const { pathname } = useLocation()
-  // En móvil el menú se desliza: llevamos la pestaña activa a la vista.
-  useEffect(() => {
-    navRef.current?.querySelector('a[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
-  }, [pathname])
   const { data: cfg } = useQuery({ queryKey: ['config'], queryFn: async () => (await api.get<Config>('/config')).data })
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 bg-slate-900 text-white shadow">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 px-4 pt-2 lg:py-2">
-          <h1 className="order-1 min-w-0 flex-1 truncate text-base font-bold sm:text-lg">⚽ {cfg?.nombre ?? 'Campeonato'}</h1>
-          <div className="order-2 flex shrink-0 items-center lg:order-3">
-            <NavLink to="/cuenta" title="Mi cuenta" className={({ isActive }) => clsx('flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm', isActive ? 'bg-slate-700' : 'text-slate-300 hover:bg-slate-800')}>
-              <UserCircle size={18} /> <span className="hidden max-w-[10rem] truncate sm:inline">{user?.nombre}</span>
-            </NavLink>
-            <button onClick={logout} title="Cerrar sesión" className="flex min-h-10 min-w-10 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800">
-              <LogOut size={18} />
-            </button>
-          </div>
-          <nav ref={navRef} className="order-3 -mx-4 flex w-[calc(100%+2rem)] gap-1 overflow-x-auto px-4 pb-2 pt-1 [scrollbar-width:none] lg:order-2 lg:mx-0 lg:w-auto lg:p-0 [&::-webkit-scrollbar]:hidden">
-            {TABS.filter((t) => user && t.roles.includes(user.rol)).map(({ to, label, icon: Icon }) => (
-              <NavLink
-                key={to}
-                to={to}
-                className={({ isActive }) =>
-                  clsx(
-                    'flex min-h-10 flex-none items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition',
-                    isActive ? 'bg-emerald-500 text-slate-900' : 'text-slate-300 hover:bg-slate-800',
-                  )
-                }
-              >
-                <Icon size={16} />
-                {label}
-              </NavLink>
-            ))}
-          </nav>
-        </div>
-      </header>
+      {user && <Encabezado titulo={cfg?.nombre ?? 'Campeonato'} user={user} logout={logout} />}
       <main className="mx-auto max-w-6xl p-3 sm:p-4">
         <Outlet />
       </main>

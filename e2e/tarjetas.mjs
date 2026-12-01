@@ -81,7 +81,7 @@ await ctx.close()
 {
   const [c, p] = await abrir(TM)
   await p.goto(BASE + '/partidos'); await p.waitForTimeout(800)
-  const n = await p.getByRole('link', { name: 'Tarjetas' }).count()
+  const n = await p.locator('a[href="/tarjetas"]').count()
   await p.goto(BASE + '/tarjetas'); await p.waitForTimeout(800)
   ok(n === 0 && new URL(p.url()).pathname !== '/tarjetas', 'el planillero no ve el menú Tarjetas y /tarjetas lo redirige')
   await c.close()
@@ -92,7 +92,7 @@ await pd.goto(BASE + '/mi-equipo')
 await pd.getByText('Jugadores con tarjetas pendientes de pago').waitFor()
 const txtD = await texto(pd)
 ok(/Halcones1: 1 amarilla · debe \$5\.000/.test(txtD) && !/Tigres3/.test(txtD), 'el delegado ve en "Mi equipo" solo las tarjetas pendientes de SU equipo')
-ok((await pd.getByRole('link', { name: 'Tarjetas' }).count()) === 0, 'el delegado tampoco ve el menú Tarjetas')
+ok((await pd.locator('a[href="/tarjetas"]').count()) === 0, 'el delegado tampoco ve el menú Tarjetas')
 await cd.close()
 
 // ============ 4) vista del administrador ============

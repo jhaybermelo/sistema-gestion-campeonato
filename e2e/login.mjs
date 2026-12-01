@@ -39,7 +39,7 @@ ok(true, 'clave incorrecta muestra el mensaje de error')
 
 // B) admin entra y crea un planillero desde la pantalla
 await entrar('admin', CLAVE)
-await page.getByRole('link', { name: /Usuarios/ }).waitFor()
+await page.getByRole('button', { name: /Administración/ }).waitFor()
 ok(true, 'admin entra y ve el menú completo (Usuarios, Ajustes…)')
 await page.goto(BASE + '/usuarios')
 await page.getByPlaceholder('Ej: mesa1').fill('mesa1')
@@ -59,7 +59,7 @@ const p = await llamar('POST', '/partidos', { local_id: a.id, visitante_id: b.id
 
 // sesión persiste al recargar
 await page.reload()
-await page.getByRole('link', { name: /Usuarios/ }).waitFor()
+await page.getByRole('button', { name: /Administración/ }).waitFor()
 ok(true, 'al recargar la página la sesión sigue activa')
 
 // cerrar sesión
