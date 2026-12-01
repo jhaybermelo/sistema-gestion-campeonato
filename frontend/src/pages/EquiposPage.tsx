@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Lock, Pencil, Plus, Trash2, UserPlus, X } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, Lock, Pencil, Plus, Search, Trash2, UserPlus, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { api, errorToast } from '../api/client'
@@ -293,6 +293,8 @@ function Detalle({ id, onDeleted }: { id: number; onDeleted: () => void }) {
   )
 }
 
+const normalizar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+
 function ItemEquipo({ e, sel, onSel }: { e: Equipo; sel: boolean; onSel: () => void }) {
   return (
     <button
@@ -314,8 +316,15 @@ function ItemEquipo({ e, sel, onSel }: { e: Equipo; sel: boolean; onSel: () => v
 export default function EquiposPage() {
   const qc = useQueryClient()
   const { esAdmin, esDelegado } = useAuth()
-  const [params] = useSearchParams()
-  const [sel, setSel] = useState<number | null>(Number(params.get('equipo')) || null)
+  // El equipo elegido va en la dirección (?equipo=…): así el botón «atrás» del celular vuelve a la lista.
+  const [params, setParams] = useSearchParams()
+  const sel = Number(params.get('equipo')) || null
+  const setSel = (id: number | null) => setParams(id ? { equipo: String(id) } : {}, { replace: !!sel })
+  useEffect(() => { window.scrollTo({ top: 0 }) }, [sel])
+  const [formAbierto, setFormAbierto] = useState(false)
+  const [buscar, setBuscar] = useState('')
+  const [fCat, setFCat] = useState('')
+  const [fGrupo, setFGrupo] = useState('')
   const [nombre, setNombre] = useState('')
   const [categoriaId, setCategoriaId] = useState('')
   const [grupoNuevo, setGrupoNuevo] = useState('')
@@ -343,15 +352,36 @@ export default function EquiposPage() {
   })
 
   const catElegida = categorias.find((c) => String(c.id) === categoriaId)
-  const mios = equipos.filter((e) => e.es_propio)
-  const otros = equipos.filter((e) => !e.es_propio)
+  // Filtros de la lista: texto (sin tildes ni mayúsculas), categoría y grupo.
+  const catsLista = [...new Map(equipos.map((e) => [String(e.categoria_id ?? ''), e.categoria ?? 'Sin categoría'])).entries()]
+    .sort((a, b) => a[1].localeCompare(b[1]))
+  const gruposLista = fCat ? [...new Set(equipos.filter((e) => String(e.categoria_id ?? '') === fCat && e.grupo).map((e) => e.grupo!))].sort() : []
+  const q = normalizar(buscar.trim())
+  const visibles = equipos.filter((e) =>
+    (!q || normalizar(e.nombre).includes(q)) &&
+    (!fCat || String(e.categoria_id ?? '') === fCat) &&
+    (!fGrupo || e.grupo === fGrupo))
+  const filtrando = !!(q || fCat || fGrupo)
+  const mios = visibles.filter((e) => e.es_propio)
+  const otros = visibles.filter((e) => !e.es_propio)
+  const sinResultados = filtrando && visibles.length === 0 && (
+    <p className="p-3 text-sm text-slate-500">Ningún equipo coincide con el filtro.{' '}
+      <button type="button" className="font-medium text-emerald-700 underline" onClick={() => { setBuscar(''); setFCat(''); setFGrupo('') }}>Quitar filtros</button>
+    </p>
+  )
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[320px_minmax(0,1fr)]">
-      <div className="space-y-3">
+      {/* En móvil, con un equipo elegido se ve solo su ficha; la lista vuelve con «← Equipos» o el botón atrás. */}
+      <div className={clsx('space-y-3', sel && 'hidden md:block')}>
         {esAdmin && (
           <form className="card space-y-2" onSubmit={(e) => { e.preventDefault(); if (nombre) crear.mutate() }}>
-            <h2 className="font-bold">Nuevo equipo</h2>
+            <button type="button" onClick={() => setFormAbierto(!formAbierto)} aria-expanded={formAbierto} className="flex min-h-10 w-full items-center justify-between font-bold md:hidden">
+              <span className="flex items-center gap-2"><Plus size={16} /> Nuevo equipo</span>
+              <ChevronDown size={18} className={clsx('transition', formAbierto && 'rotate-180')} />
+            </button>
+            <h2 className="hidden font-bold md:block">Nuevo equipo</h2>
+            <div className={clsx('space-y-2', !formAbierto && 'hidden md:block')}>
             <input className="input" placeholder="Nombre del equipo" value={nombre} onChange={(e) => setNombre(e.target.value)} />
             <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
               <input type="checkbox" className="h-4 w-4 accent-emerald-600" checked={conDelegado} onChange={(e) => setConDelegado(e.target.checked)} />
@@ -382,9 +412,32 @@ export default function EquiposPage() {
               <Link to="/categorias" className="mt-1 inline-block py-2 text-sm font-medium text-emerald-700 underline">+ Crear o editar categorías</Link>
             </div>
             <button className="btn btn-pri w-full" disabled={!nombre || (categorias.length > 0 && !categoriaId) || ((catElegida?.num_grupos ?? 1) > 1 && !grupoNuevo) || (conDelegado && (!dNombre.trim() || !USUARIO_OK.test(dUsuario) || dClave.length < 8)) || crear.isPending}><Plus size={16} /> Registrar equipo</button>
+            </div>
           </form>
         )}
         <div className="card !p-2">
+          {equipos.length > 4 && (
+            <div className="space-y-2 border-b border-slate-100 p-2 pb-3">
+              <div className="relative">
+                <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input className="input !pl-9" type="search" placeholder="Buscar equipo…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+              </div>
+              {catsLista.length > 1 && (
+                <div className="flex gap-2">
+                  <select className="input" value={fCat} onChange={(e) => { setFCat(e.target.value); setFGrupo('') }} aria-label="Filtrar por categoría">
+                    <option value="">Todas las categorías</option>
+                    {catsLista.map(([id, n]) => <option key={id} value={id}>{n}</option>)}
+                  </select>
+                  {gruposLista.length > 1 && (
+                    <select className="input !w-auto" value={fGrupo} onChange={(e) => setFGrupo(e.target.value)} aria-label="Filtrar por grupo">
+                      <option value="">Grupos</option>
+                      {gruposLista.map((g) => <option key={g} value={g}>Grupo {g}</option>)}
+                    </select>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           {esDelegado ? (
             <>
               <h2 className="p-2 font-bold">Mis equipos ({mios.length})</h2>
@@ -392,20 +445,25 @@ export default function EquiposPage() {
               {mios.length === 0 && <p className="p-3 text-sm text-slate-500">Aún no tienes equipos asignados. Pídele al administrador que te asigne uno.</p>}
               <h2 className="mt-2 border-t border-slate-100 p-2 pt-3 font-bold">Otros equipos de mis categorías ({otros.length})</h2>
               {otros.map((e) => <ItemEquipo key={e.id} e={e} sel={sel === e.id} onSel={() => setSel(e.id)} />)}
+              {sinResultados}
             </>
           ) : (
             <>
-              <h2 className="p-2 font-bold">Equipos ({equipos.length})</h2>
-              {equipos.map((e) => <ItemEquipo key={e.id} e={e} sel={sel === e.id} onSel={() => setSel(e.id)} />)}
+              <h2 className="p-2 font-bold">Equipos ({filtrando ? `${visibles.length} de ${equipos.length}` : equipos.length})</h2>
+              {visibles.map((e) => <ItemEquipo key={e.id} e={e} sel={sel === e.id} onSel={() => setSel(e.id)} />)}
+              {sinResultados}
               {equipos.length === 0 && <p className="p-3 text-sm text-slate-500">Aún no hay equipos.</p>}
             </>
           )}
         </div>
       </div>
       {sel ? (
-        <Detalle key={sel} id={sel} onDeleted={() => setSel(null)} />
+        <div className="space-y-2">
+          <button type="button" onClick={() => setSel(null)} className="btn btn-sec md:hidden"><ArrowLeft size={16} /> Equipos</button>
+          <Detalle key={sel} id={sel} onDeleted={() => setSel(null)} />
+        </div>
       ) : (
-        <div className="card flex items-center justify-center py-16 text-center text-slate-500">
+        <div className="card hidden items-center justify-center md:flex py-16 text-center text-slate-500">
           {esDelegado ? 'Selecciona un equipo para ver o inscribir su planilla' : 'Selecciona un equipo para ver y registrar sus jugadores'}
         </div>
       )}

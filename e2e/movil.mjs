@@ -150,8 +150,9 @@ for (const vp of VIEWPORTS) {
   await pd.goto(BASE + `/partidos/${live.id}`); await revisarD('partido-lectura')
   await pd.goto(BASE + '/equipos'); await revisarD('equipos')
   await pd.getByRole('button', { name: /Leones del Valle Sur/ }).first().click(); await pd.getByText(/Planilla: 5\/12/).waitFor(); await revisarD('planilla-abierta')
-  await pd.getByRole('button', { name: /Deportivo Los Halcones del Norte/ }).first().click(); await pd.getByText(/Cerrada/).waitFor(); await revisarD('planilla-cerrada')
-  await pd.getByRole('button', { name: /Atlético Tigres Unidos FC/ }).first().click(); await pd.getByText(/Solo lectura/).waitFor(); await revisarD('planilla-rival')
+  const volver = async () => { if (vp.width < 768) await pd.getByRole('button', { name: 'Equipos', exact: true }).click() }
+  await volver(); await pd.getByRole('button', { name: /Deportivo Los Halcones del Norte/ }).first().click(); await pd.getByText(/Cerrada/).waitFor(); await revisarD('planilla-cerrada')
+  await volver(); await pd.getByRole('button', { name: /Atlético Tigres Unidos FC/ }).first().click(); await pd.getByText(/Solo lectura/).waitFor(); await revisarD('planilla-rival')
   await pd.goto(BASE + '/tabla'); await revisarD('tabla')
   await pd.goto(BASE + '/estadisticas'); await revisarD('estadisticas')
   await ctxD.close()
