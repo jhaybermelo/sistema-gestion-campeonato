@@ -29,7 +29,7 @@ ADMIN_PASSWORD=Prueba-1234 node derrotero.mjs     # derrotero: todos contra todo
 ADMIN_PASSWORD=Prueba-1234 node delegado-partido.mjs # el delegado ve en vivo el partido de su equipo, sin poder actuar
 ADMIN_PASSWORD=Prueba-1234 node menu.mjs          # menú: hamburguesa en móvil, grupos con submenú en escritorio, opciones según el rol
 ADMIN_PASSWORD=Prueba-1234 node equipos.mjs       # equipos: buscar y filtrar por categoría/grupo; en móvil la ficha va en pantalla propia con «← Equipos»
-ADMIN_PASSWORD=Prueba-1234 node programacion.mjs  # programación por día (HORA · EQUIPO Vrs EQUIPO · RAMA · CATEG. · GRUPO) con el encabezado de Ajustes
+ADMIN_PASSWORD=Prueba-1234 node programacion.mjs  # programación por día (HORA · EQUIPO Vs EQUIPO · RAMA · CATEG. · GRUPO) con el encabezado de Ajustes
 ADMIN_PASSWORD=Prueba-1234 node partidos-dia.mjs  # Partidos: filtro por día (botón por día con partidos por jugar y «Otro día»)
 ```
 

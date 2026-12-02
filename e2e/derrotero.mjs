@@ -82,7 +82,7 @@ const [rep] = await Promise.all([pa.context().waitForEvent('page'), pa.getByRole
 await rep.getByText('Derrotero — Fase de grupos').waitFor()
 const tr = (await rep.locator('body').innerText()).replace(/\s+/g, ' ')
 ok(tr.includes(`Equipo: ${jugo.local}`) && /Domingo 20\/12\/2026 16:30 Polideportivo/.test(tr) && /Por programar/.test(tr), 'el reporte del equipo muestra sus partidos, el reprogramado y los que faltan por programar')
-ok(/DOMINGO 20 DE DICIEMBRE DE 2026/.test(tr) && new RegExp(`4:30 P\.M\. ${jugo.local} Vrs ${jugo.visitante}`, 'i').test(tr), 'la programación sale por día con hora A.M./P.M. y «Vrs»')
+ok(/DOMINGO 20 DE DICIEMBRE DE 2026/.test(tr) && new RegExp(`4:30 P\.M\. ${jugo.local} Vs ${jugo.visitante}`, 'i').test(tr), 'la programación sale por día con hora A.M./P.M. y «Vs»')
 ok(await rep.getByRole('button', { name: /Imprimir \/ Guardar PDF/ }).count() === 1, 'el reporte tiene el botón Imprimir / Guardar PDF')
 await rep.emulateMedia({ media: 'print' })
 const pdf = await rep.pdf({ format: 'Letter', ...(FOTOS ? { path: FOTOS + '/derrotero-equipo.pdf' } : {}) })

@@ -34,20 +34,20 @@ export function hora12(h: string | null): string {
 export function Encabezado({ titulo, subtitulo }: { titulo: string; subtitulo?: string }) {
   return (
     <header className="mb-4 text-center">
-      <h1 className="text-2xl font-extrabold uppercase tracking-wide">{titulo}</h1>
+      <h1 className="text-xl font-extrabold uppercase tracking-wide">{titulo}</h1>
       {subtitulo && <p className="text-base font-semibold uppercase">{subtitulo}</p>}
     </header>
   )
 }
 
-/** Programación agrupada por día, con el formato HORA · EQUIPO · Vrs · EQUIPO · RAMA · CATEG. · GRUPO. */
+/** Programación agrupada por día, con el formato HORA · EQUIPO · Vs · EQUIPO · RAMA · CATEG. · GRUPO. */
 export default function ProgramacionDias({ filas }: { filas: FilaProgramacion[] }) {
   const orden = [...filas].sort((a, b) => `${a.fecha} ${a.hora ?? '99'}`.localeCompare(`${b.fecha} ${b.hora ?? '99'}`) || a.id - b.id)
   const dias = [...new Set(orden.map((f) => f.fecha))]
   const conRama = filas.some((f) => f.rama)
   const conCancha = filas.some((f) => f.cancha)
   const cols = 6 + (conRama ? 1 : 0) + (conCancha ? 1 : 0)
-  const c = 'border border-black px-2 py-1 break-words'
+  const c = 'border border-black px-1.5 py-1 break-words'
   const th = `${c} font-extrabold uppercase`
 
   const detalle = (f: FilaProgramacion) =>
@@ -64,20 +64,20 @@ export default function ProgramacionDias({ filas }: { filas: FilaProgramacion[] 
               <div key={f.id} className="flex gap-3 border-b border-black px-3 py-2 last:border-b-0">
                 <div className="w-16 shrink-0 text-sm font-bold">{hora12(f.hora)}</div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold uppercase">{f.local} <span className="font-bold normal-case">Vrs</span> {f.visitante}</p>
+                  <p className="text-sm font-semibold uppercase">{f.local} <span className="font-bold normal-case">Vs</span> {f.visitante}</p>
                   <p className="text-xs uppercase text-slate-600">{detalle(f)}</p>
                 </div>
               </div>
             ))}
           </div>
 
-          <table className="hidden w-full table-fixed border-collapse border-2 border-black text-sm sm:table print:table">
+          <table className="hidden w-full table-fixed border-collapse border-2 border-black text-xs sm:table print:table">
             <colgroup>
               <col className="w-20" /><col /><col className="w-10" /><col />
               {conRama && <col className="w-16" />}<col className="w-28" /><col className="w-16" />{conCancha && <col className="w-28" />}
             </colgroup>
             <thead>
-              <tr><th colSpan={cols} className={`${c} border-b-2 text-base font-extrabold`}>{fechaLarga(d)}</th></tr>
+              <tr><th colSpan={cols} className={`${c} border-b-2 text-sm font-extrabold`}>{fechaLarga(d)}</th></tr>
               <tr>
                 <th className={`${th} text-left`}>Hora</th>
                 <th className={`${th} text-left`}>Equipo</th>
@@ -94,7 +94,7 @@ export default function ProgramacionDias({ filas }: { filas: FilaProgramacion[] 
                 <tr key={f.id}>
                   <td className={`${c} whitespace-nowrap font-semibold`}>{hora12(f.hora)}</td>
                   <td className={`${c} font-semibold uppercase`}>{f.local}</td>
-                  <td className={`${c} text-center font-bold`}>Vrs</td>
+                  <td className={`${c} text-center font-bold`}>Vs</td>
                   <td className={`${c} font-semibold uppercase`}>{f.visitante}</td>
                   {conRama && <td className={`${c} text-center uppercase`}>{f.rama ? RAMA[f.rama] : ''}</td>}
                   <td className={`${c} text-center uppercase`}>{f.categoria ?? ''}</td>

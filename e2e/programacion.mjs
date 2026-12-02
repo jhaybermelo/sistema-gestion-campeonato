@@ -1,4 +1,4 @@
-// Programación por día (formato HORA · EQUIPO · Vrs · EQUIPO · RAMA · CATEG. · GRUPO) con el encabezado definido en Ajustes.
+// Programación por día (formato HORA · EQUIPO · Vs · EQUIPO · RAMA · CATEG. · GRUPO) con el encabezado definido en Ajustes.
 import { chromium } from 'playwright-core'
 import fs from 'node:fs'
 
@@ -54,10 +54,10 @@ const t = (await rep.locator('body').innerText()).replace(/\s+/g, ' ')
 ok(/CAMPEONATO COPA DE FIN DE AÑO BOMBONÁ/.test(t), 'el encabezado es el definido en Ajustes')
 const i1 = t.indexOf('6:45 P.M.'), i2 = t.indexOf('7:30 P.M.'), i3 = t.indexOf('8:15 P.M.')
 ok(i1 > 0 && i1 < i2 && i2 < i3, 'los partidos del día salen ordenados por hora, con formato A.M./P.M.')
-ok(/6:45 P\.M\. ALFA Vrs CASCAJO LIBRE B/.test(t), `fila: HORA EQUIPO Vrs EQUIPO CATEG. GRUPO`)
-ok(/8:15 P\.M\. SAN ANDRÉS Vrs NAZARETH FEM\. FEMENINO LIBRE/.test(t), 'la rama sale como FEM. en la columna RAMA')
+ok(/6:45 P\.M\. ALFA Vs CASCAJO LIBRE B/.test(t), `fila: HORA EQUIPO Vs EQUIPO CATEG. GRUPO`)
+ok(/8:15 P\.M\. SAN ANDRÉS Vs NAZARETH FEM\. FEMENINO LIBRE/.test(t), 'la rama sale como FEM. en la columna RAMA')
 ok(/HORA EQUIPO EQUIPO RAMA CATEG\. GRUPO/.test(t), 'encabezados de columna como en el modelo')
-ok(/MARTES 15 DE DICIEMBRE DE 2026 .*9:00 A\.M\. CASCAJO Vrs ALFA/.test(t), 'cada día tiene su propio bloque')
+ok(/MARTES 15 DE DICIEMBRE DE 2026 .*9:00 A\.M\. CASCAJO Vs ALFA/.test(t), 'cada día tiene su propio bloque')
 await rep.screenshot({ path: `${OUT}/programacion.png`, fullPage: true })
 await rep.goto(BASE + `/programacion/reporte?desde=2026-12-14&hasta=2026-12-14&cat=${fem.id}`)
 await rep.locator('td', { hasText: 'SAN ANDRÉS' }).waitFor()
@@ -75,7 +75,7 @@ await pm.goto(BASE + '/programacion/reporte?desde=2026-12-01')
 await pm.getByText('LUNES 14 DE DICIEMBRE DE 2026').first().waitFor()
 ok(await pm.locator('table').first().isHidden(), 'móvil: la tabla de 7 columnas no se muestra en pantalla')
 const tm = (await pm.locator('body').innerText()).replace(/\s+/g, ' ')
-ok(/6:45 P\.M\. ALFA Vrs CASCAJO LIBRE · Grupo B/i.test(tm), 'móvil: cada partido es una tarjeta con hora, equipos, categoría y grupo')
+ok(/6:45 P\.M\. ALFA Vs CASCAJO LIBRE · Grupo B/i.test(tm), 'móvil: cada partido es una tarjeta con hora, equipos, categoría y grupo')
 ok(await pm.evaluate(() => document.documentElement.scrollWidth) <= 390, 'móvil: sin desborde horizontal')
 await pm.screenshot({ path: `${OUT}/programacion-movil.png`, fullPage: true })
 await pm.emulateMedia({ media: 'print' })
