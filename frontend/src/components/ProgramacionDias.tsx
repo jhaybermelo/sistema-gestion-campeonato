@@ -47,7 +47,7 @@ export default function ProgramacionDias({ filas }: { filas: FilaProgramacion[] 
   const conRama = filas.some((f) => f.rama)
   const conCancha = filas.some((f) => f.cancha)
   const cols = 6 + (conRama ? 1 : 0) + (conCancha ? 1 : 0)
-  const c = 'border border-black px-2 py-1'
+  const c = 'border border-black px-2 py-1 break-words'
   const th = `${c} font-extrabold uppercase`
 
   const detalle = (f: FilaProgramacion) =>
@@ -73,8 +73,8 @@ export default function ProgramacionDias({ filas }: { filas: FilaProgramacion[] 
 
           <table className="hidden w-full table-fixed border-collapse border-2 border-black text-sm sm:table print:table">
             <colgroup>
-              <col className="w-24" /><col /><col className="w-12" /><col />
-              {conRama && <col className="w-16" />}<col className="w-32" /><col className="w-20" />{conCancha && <col className="w-28" />}
+              <col className="w-20" /><col /><col className="w-10" /><col />
+              {conRama && <col className="w-16" />}<col className="w-28" /><col className="w-16" />{conCancha && <col className="w-28" />}
             </colgroup>
             <thead>
               <tr><th colSpan={cols} className={`${c} border-b-2 text-base font-extrabold`}>{fechaLarga(d)}</th></tr>
