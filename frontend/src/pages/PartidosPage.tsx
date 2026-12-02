@@ -229,6 +229,7 @@ export default function PartidosPage() {
       {dia && (
         <p className="text-sm font-semibold text-slate-700">
           {fechaLarga(dia)}: {delDia.length ? `${delDia.length} partido${delDia.length > 1 ? 's' : ''}` : 'no hay partidos este día.'}
+          {delDia.length > 0 && <> · <Link to={`/programacion/reporte?desde=${dia}&hasta=${dia}`} className="font-medium text-emerald-700 underline">Programación y JSON del día</Link></>}
         </p>
       )}
       {grupos.map(([titulo, lista]) =>

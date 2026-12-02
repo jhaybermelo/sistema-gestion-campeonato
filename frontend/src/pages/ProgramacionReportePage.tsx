@@ -1,9 +1,9 @@
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Printer } from 'lucide-react'
+import { Download, Printer } from 'lucide-react'
 import { api, fmtFecha } from '../api/client'
 import { useCategorias } from '../api/hooks'
-import ProgramacionDias, { Encabezado, type FilaProgramacion } from '../components/ProgramacionDias'
+import ProgramacionDias, { descargarJson, Encabezado, type FilaProgramacion } from '../components/ProgramacionDias'
 import type { Config, PartidoResumen } from '../types'
 
 /** Programación de todas las categorías por día, lista para imprimir o guardar en PDF. */
@@ -43,7 +43,8 @@ export default function ProgramacionReportePage() {
             {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
           </select>
         </div>
-        <button className="btn btn-pri ml-auto" onClick={() => window.print()}><Printer size={16} /> Imprimir / Guardar PDF</button>
+        <button className="btn btn-sec ml-auto" disabled={!filas.length} onClick={() => descargarJson(titulo, filas, `programacion-${desde || 'todo'}${hasta && hasta !== desde ? `_a_${hasta}` : ''}`)}><Download size={16} /> Descargar JSON</button>
+        <button className="btn btn-pri" onClick={() => window.print()}><Printer size={16} /> Imprimir / Guardar PDF</button>
       </div>
 
       <Encabezado titulo={titulo} subtitulo={`Programación${catNombre ? ` · ${catNombre}` : ''}`} />

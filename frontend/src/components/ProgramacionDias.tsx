@@ -30,6 +30,33 @@ export function hora12(h: string | null): string {
   return `${hh % 12 || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'A.M.' : 'P.M.'}`
 }
 
+const RAMA_TXT: Record<string, string> = { masculina: 'Masculina', femenina: 'Femenina', mixta: 'Mixta' }
+
+/** Descarga la programación en JSON (un bloque por día), pensado para pasarlo a una IA y generar el flyer. */
+export function descargarJson(campeonato: string, filas: FilaProgramacion[], nombre = 'programacion') {
+  const orden = [...filas].sort((a, b) => `${a.fecha} ${a.hora ?? '99'}`.localeCompare(`${b.fecha} ${b.hora ?? '99'}`) || a.id - b.id)
+  const dias = [...new Set(orden.map((f) => f.fecha))].map((fecha) => ({
+    fecha,
+    dia: fechaLarga(fecha),
+    partidos: orden.filter((f) => f.fecha === fecha).map((f) => ({
+      hora: hora12(f.hora),
+      hora_24h: f.hora,
+      equipo_local: f.local,
+      equipo_visitante: f.visitante,
+      rama: f.rama ? RAMA_TXT[f.rama] : '',
+      categoria: f.categoria ?? '',
+      grupo_o_fase: f.grupo,
+      cancha: f.cancha,
+    })),
+  }))
+  const blob = new Blob([JSON.stringify({ campeonato, tipo: 'programacion', dias }, null, 2)], { type: 'application/json' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `${nombre}.json`
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
 /** Encabezado de los reportes: el definido en Ajustes o, si está vacío, el nombre del campeonato. */
 export function Encabezado({ titulo, subtitulo }: { titulo: string; subtitulo?: string }) {
   return (
