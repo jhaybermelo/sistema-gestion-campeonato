@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, FileText, Plus, Trash2, X } from 'lucide-react'
+import Calendario from '../components/Calendario'
 import { fechaLarga } from '../components/ProgramacionDias'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
@@ -169,8 +170,6 @@ function Tarjeta({ p, mio, onDelete }: { p: PartidoResumen; mio?: boolean; onDel
   )
 }
 
-const DIAS_CORTO = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
-
 export default function PartidosPage() {
   const qc = useQueryClient()
   const { esAdmin, esDelegado, user } = useAuth()
@@ -195,9 +194,8 @@ export default function PartidosPage() {
   const [params, setParams] = useSearchParams()
   const dia = params.get('dia') ?? ''
   const ponerDia = (d: string) => setParams(d ? { dia: d } : {}, { replace: true })
-  const hoy = new Date().toLocaleDateString('en-CA')
-  const diasProgramados = [...new Set(partidos.filter((p) => p.estado !== 'finalizado').map((p) => p.fecha))].sort()
-  const cuantos = (d: string) => partidos.filter((p) => p.fecha === d && p.estado !== 'finalizado').length
+  const cuentaPorDia = new Map<string, number>()
+  for (const p of partidos) cuentaPorDia.set(p.fecha, (cuentaPorDia.get(p.fecha) ?? 0) + 1)
   const delDia = dia ? partidos.filter((p) => p.fecha === dia) : partidos
   const mios = esDelegado ? delDia.filter(esMio) : []
   const resto = esDelegado ? delDia.filter((p) => !esMio(p)) : delDia
@@ -223,15 +221,9 @@ export default function PartidosPage() {
         </div>
       )}
       {partidos.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por día">
+        <div className="relative flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por día">
           <button type="button" onClick={() => ponerDia('')} className={clsx('btn !py-1.5', !dia ? 'btn-pri' : 'btn-sec')}>Todos</button>
-          {diasProgramados.map((d) => (
-            <button key={d} type="button" onClick={() => ponerDia(d)} className={clsx('btn !py-1.5', dia === d ? 'btn-pri' : 'btn-sec')}>
-              {d === hoy ? 'Hoy' : `${DIAS_CORTO[new Date(`${d}T12:00:00`).getDay()]} ${fmtFecha(d).slice(0, 5)}`}
-              <span className={clsx('rounded-full px-1.5 text-xs', dia === d ? 'bg-white/25' : 'bg-slate-100 text-slate-600')}>{cuantos(d)}</span>
-            </button>
-          ))}
-          <input type="date" aria-label="Otro día" title="Otro día" className="input !w-auto !py-1.5" value={dia} onChange={(e) => ponerDia(e.target.value)} />
+          <Calendario valor={dia} onElegir={ponerDia} cuenta={cuentaPorDia} />
         </div>
       )}
       {dia && (

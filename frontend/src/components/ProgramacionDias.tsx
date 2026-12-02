@@ -50,42 +50,61 @@ export default function ProgramacionDias({ filas }: { filas: FilaProgramacion[] 
   const c = 'border border-black px-2 py-1'
   const th = `${c} font-extrabold uppercase`
 
+  const detalle = (f: FilaProgramacion) =>
+    [f.rama ? RAMA[f.rama] : '', f.categoria ?? '', f.grupo && (f.grupo.length === 1 ? `Grupo ${f.grupo}` : f.grupo), f.cancha].filter(Boolean).join(' · ')
+
   return (
     <div className="space-y-4">
       {dias.map((d) => (
-        <table key={d} className="w-full table-fixed break-inside-avoid border-collapse border-2 border-black text-sm">
-          <colgroup>
-            <col className="w-24" /><col /><col className="w-12" /><col />
-            {conRama && <col className="w-16" />}<col className="w-32" /><col className="w-20" />{conCancha && <col className="w-28" />}
-          </colgroup>
-          <thead>
-            <tr><th colSpan={cols} className={`${c} border-b-2 text-base font-extrabold`}>{fechaLarga(d)}</th></tr>
-            <tr>
-              <th className={`${th} text-left`}>Hora</th>
-              <th className={`${th} text-left`}>Equipo</th>
-              <th className={th} />
-              <th className={`${th} text-left`}>Equipo</th>
-              {conRama && <th className={th}>Rama</th>}
-              <th className={th}>Categ.</th>
-              <th className={th}>Grupo</th>
-              {conCancha && <th className={th}>Cancha</th>}
-            </tr>
-          </thead>
-          <tbody>
+        <div key={d} className="break-inside-avoid">
+          {/* Celular: una tarjeta por partido (la tabla de 7 columnas no cabe). Al imprimir siempre sale la tabla. */}
+          <div className="overflow-hidden rounded-lg border-2 border-black sm:hidden print:hidden">
+            <h3 className="border-b-2 border-black px-2 py-1.5 text-center text-sm font-extrabold">{fechaLarga(d)}</h3>
             {orden.filter((f) => f.fecha === d).map((f) => (
-              <tr key={f.id}>
-                <td className={`${c} whitespace-nowrap font-semibold`}>{hora12(f.hora)}</td>
-                <td className={`${c} font-semibold uppercase`}>{f.local}</td>
-                <td className={`${c} text-center font-bold`}>Vrs</td>
-                <td className={`${c} font-semibold uppercase`}>{f.visitante}</td>
-                {conRama && <td className={`${c} text-center uppercase`}>{f.rama ? RAMA[f.rama] : ''}</td>}
-                <td className={`${c} text-center uppercase`}>{f.categoria ?? ''}</td>
-                <td className={`${c} text-center uppercase`}>{f.grupo}</td>
-                {conCancha && <td className={`${c} text-center`}>{f.cancha}</td>}
-              </tr>
+              <div key={f.id} className="flex gap-3 border-b border-black px-3 py-2 last:border-b-0">
+                <div className="w-16 shrink-0 text-sm font-bold">{hora12(f.hora)}</div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold uppercase">{f.local} <span className="font-bold normal-case">Vrs</span> {f.visitante}</p>
+                  <p className="text-xs uppercase text-slate-600">{detalle(f)}</p>
+                </div>
+              </div>
             ))}
-          </tbody>
-        </table>
+          </div>
+
+          <table className="hidden w-full table-fixed border-collapse border-2 border-black text-sm sm:table print:table">
+            <colgroup>
+              <col className="w-24" /><col /><col className="w-12" /><col />
+              {conRama && <col className="w-16" />}<col className="w-32" /><col className="w-20" />{conCancha && <col className="w-28" />}
+            </colgroup>
+            <thead>
+              <tr><th colSpan={cols} className={`${c} border-b-2 text-base font-extrabold`}>{fechaLarga(d)}</th></tr>
+              <tr>
+                <th className={`${th} text-left`}>Hora</th>
+                <th className={`${th} text-left`}>Equipo</th>
+                <th className={th} />
+                <th className={`${th} text-left`}>Equipo</th>
+                {conRama && <th className={th}>Rama</th>}
+                <th className={th}>Categ.</th>
+                <th className={th}>Grupo</th>
+                {conCancha && <th className={th}>Cancha</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {orden.filter((f) => f.fecha === d).map((f) => (
+                <tr key={f.id}>
+                  <td className={`${c} whitespace-nowrap font-semibold`}>{hora12(f.hora)}</td>
+                  <td className={`${c} font-semibold uppercase`}>{f.local}</td>
+                  <td className={`${c} text-center font-bold`}>Vrs</td>
+                  <td className={`${c} font-semibold uppercase`}>{f.visitante}</td>
+                  {conRama && <td className={`${c} text-center uppercase`}>{f.rama ? RAMA[f.rama] : ''}</td>}
+                  <td className={`${c} text-center uppercase`}>{f.categoria ?? ''}</td>
+                  <td className={`${c} text-center uppercase`}>{f.grupo}</td>
+                  {conCancha && <td className={`${c} text-center`}>{f.cancha}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ))}
     </div>
   )
