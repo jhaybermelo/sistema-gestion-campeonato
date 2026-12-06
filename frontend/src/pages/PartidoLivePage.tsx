@@ -390,6 +390,12 @@ export default function PartidoLivePage() {
     onError: errorToast,
   })
 
+  const marcarSaque = useMutation({
+    mutationFn: async (equipoId: number | null) => enviarAccion(id, 'PUT', 'saque', { equipo_id: equipoId }, 'Saque inicial'),
+    onSuccess: tras,
+    onError: errorToast,
+  })
+
   const agregar = useMutation({
     mutationFn: async (d: object) => (await api.post<PartidoDetalle>(`/partidos/${id}/planilla`, d)).data,
     onSuccess: (d) => { alExito(d); qc.invalidateQueries({ queryKey: ['equipos'] }); toast.success('Jugador agregado al equipo y a la planilla') },
@@ -461,6 +467,28 @@ export default function PartidoLivePage() {
           {p.categoria && <b>{p.categoria} · </b>}<b>{p.fase_nombre}{p.grupo && ` · Grupo ${p.grupo}`} · </b>{fmtFecha(p.fecha)} {p.hora ?? ''} {p.cancha && `· ${p.cancha}`} {p.jornada && `· ${p.jornada}`}
         </div>
         <div className="mt-3 text-center text-sm font-semibold tracking-widest text-emerald-400">{etiquetaPeriodo}</div>
+        {(() => {
+          const saca = p.saque_inicial_id === p.local.id ? p.local : p.saque_inicial_id === p.visitante.id ? p.visitante : null
+          const otro = saca ? (saca.id === p.local.id ? p.visitante : p.local) : null
+          if (!saca && !(puedeOperar && !fin)) return null
+          return (
+            <div className="mt-2 rounded-xl bg-white/5 p-2 text-center text-sm">
+              {saca && otro && (
+                <p>⚽ Saque inicial: <b>{saca.nombre}</b> · Saca en el 2º tiempo: <b className={p.periodo >= 2 && enJuego ? 'text-emerald-400' : ''}>{otro.nombre}</b></p>
+              )}
+              {puedeOperar && !fin && (
+                <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+                  <span className="text-xs text-slate-400">{saca ? 'Cambiar saque inicial:' : 'Saque inicial:'}</span>
+                  {[p.local, p.visitante].map((e) => (
+                    <button key={e.id} className={clsx('btn !py-1.5 text-xs', saca?.id === e.id ? 'btn-pri' : 'bg-white/10 text-white hover:bg-white/20')} disabled={pendiente} onClick={() => marcarSaque.mutate(saca?.id === e.id ? null : e.id)}>
+                      {e.nombre}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )
+        })()}
         <div className={clsx('text-center font-mono text-7xl font-extrabold tabular-nums sm:text-8xl', p.corriendo ? 'text-emerald-400' : sinTiempo && enJuego ? 'text-red-500' : 'text-white')}>
           {fmtTiempo(restante)}
         </div>

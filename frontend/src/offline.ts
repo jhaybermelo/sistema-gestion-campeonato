@@ -274,6 +274,8 @@ export function aplicarPendientes(base: PartidoDetalle, cola: Accion[], forzar =
         reglas(p, ev.pj_id, sigId)
         if (ev.tipo === 'tiempo_muerto' && tm?.equipo_id === ev.equipo_id) tm = null
       }
+    } else if (r === 'saque' && a.metodo === 'PUT') {
+      p.saque_inicial_id = (a.body?.equipo_id as number | null) ?? null
     } else if (r === 'comentarios' && a.metodo === 'PUT') {
       p.comentarios = String(a.body?.texto ?? '').trim()
     } else if (r.startsWith('planilla/') && a.metodo === 'PATCH') {

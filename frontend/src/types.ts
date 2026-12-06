@@ -188,6 +188,7 @@ export interface PartidoDetalle {
   tiempo_muerto: { equipo_id: number; restante_seg: number; terminado: boolean } | null
   nombre_campeonato: string
   comentarios: string // comentarios del juez (van en el acta)
+  saque_inicial_id: number | null // equipo que hace el saque inicial (informativo)
   descanso_seg: number
   servidor_ms: number // hora del servidor (ms epoch) al armar la respuesta
   goles_local: number

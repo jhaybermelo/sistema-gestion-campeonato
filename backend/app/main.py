@@ -33,6 +33,7 @@ def _migrar(conn):
             ("tm_equipo_id", "INTEGER"),
             ("tm_desde", "TIMESTAMP"),
             ("comentarios", "TEXT NOT NULL DEFAULT ''"),
+            ("saque_inicial_id", "INTEGER"),
         ],
         "eventos": [
             ("motivo", "VARCHAR(20)"),

@@ -123,6 +123,8 @@ class Partido(Base):
     # Tiempo muerto en curso (1 minuto); se limpia al reanudar el juego.
     tm_equipo_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     tm_desde: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Equipo que hace el saque inicial (informativo: el otro saca en el segundo tiempo).
+    saque_inicial_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Comentarios del juez: van en el acta final.
     comentarios: Mapped[str] = mapped_column(Text, default="")
 

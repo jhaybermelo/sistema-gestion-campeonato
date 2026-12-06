@@ -9,6 +9,7 @@ import MiEquipoPage from './pages/MiEquipoPage'
 import PartidosPage from './pages/PartidosPage'
 import DerroteroPage from './pages/DerroteroPage'
 import DerroteroReportePage from './pages/DerroteroReportePage'
+import TarjetasReportePage from './pages/TarjetasReportePage'
 import ProgramacionReportePage from './pages/ProgramacionReportePage'
 import PartidoLivePage from './pages/PartidoLivePage'
 import ActaPage from './pages/ActaPage'
@@ -55,6 +56,7 @@ export default function App() {
       <Route path="/partidos/:id/acta" element={<ActaPage />} />
       <Route path="/derrotero/:cat/reporte" element={<DerroteroReportePage />} />
       <Route path="/programacion/reporte" element={<ProgramacionReportePage />} />
+      <Route path="/tarjetas/reporte" element={<SoloAdmin><TarjetasReportePage /></SoloAdmin>} />
       <Route element={<Layout />}>
         <Route path="/mi-equipo" element={<MiEquipoPage />} />
         <Route path="/partidos" element={<PartidosPage />} />

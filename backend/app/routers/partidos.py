@@ -14,7 +14,7 @@ from app.models import (
     SIN_NUMERO, Categoria, Config, Equipo, Evento, Jugador, Partido, PartidoJugador, Usuario, numero_visible,
 )
 from app.routers.equipos import validar_jugador_nuevo
-from app.schemas import AjusteIn, ComentariosIn, ConvocadoIn, EventoIn, PartidoEdit, PartidoIn, PlanillaJugadorIn
+from app.schemas import AjusteIn, ComentariosIn, ConvocadoIn, EventoIn, PartidoEdit, PartidoIn, PlanillaJugadorIn, SaqueIn
 
 router = APIRouter(tags=["partidos"])
 
@@ -111,6 +111,7 @@ async def detalle(db: AsyncSession, p: Partido) -> dict:
         "descanso": reloj.estado_descanso(p),
         "tiempo_muerto": reloj.estado_tiempo_muerto(p),
         "nombre_campeonato": cfg.nombre, "descanso_seg": p.descanso_seg, "comentarios": p.comentarios or "",
+        "saque_inicial_id": p.saque_inicial_id,
         "servidor_ms": int(reloj.ahora_real().replace(tzinfo=timezone.utc).timestamp() * 1000),
         "goles_local": gl, "goles_visitante": gv,
         "local": lado(p.local_id), "visitante": lado(p.visitante_id),
@@ -485,6 +486,16 @@ async def finalizar(partido_id: int, db: AsyncSession = Depends(get_db)):
     reloj.congelar(p)
     p.estado = "finalizado"
     p.descanso_desde = p.tm_desde = p.tm_equipo_id = None
+    return await _responder(db, p)
+
+
+@router.put("/partidos/{partido_id}/saque", dependencies=[Depends(operador)])
+async def marcar_saque(partido_id: int, data: SaqueIn, db: AsyncSession = Depends(get_db)):
+    """Marca quién hace el saque inicial (el otro equipo saca en el segundo tiempo). Solo informativo."""
+    p = await _get(db, partido_id)
+    if data.equipo_id not in (None, p.local_id, p.visitante_id):
+        raise HTTPException(400, "El equipo no juega este partido")
+    p.saque_inicial_id = data.equipo_id
     return await _responder(db, p)
 
 

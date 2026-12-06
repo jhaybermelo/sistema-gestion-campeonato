@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Search, Undo2 } from 'lucide-react'
+import { Check, FileText, Search, Undo2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { api, errorToast, fmtFecha, fmtMoneda, fmtTiempo } from '../api/client'
@@ -96,6 +97,11 @@ export default function TarjetasPage() {
         </div>
       )}
 
+      {lista.length > 0 && (
+        <Link to={`/tarjetas/reporte?estado=${estado}${cat ? `&cat=${cat}` : ''}${buscar ? `&q=${encodeURIComponent(q.trim())}` : ''}`} target="_blank" className="btn btn-sec w-fit">
+          <FileText size={16} /> Reporte (PDF / JSON)
+        </Link>
+      )}
       <div className="space-y-3">
         {lista.map((g) => {
           const pend = g.filas.filter((f) => !f.pagada)
