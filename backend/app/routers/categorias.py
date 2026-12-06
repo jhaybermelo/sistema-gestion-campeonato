@@ -3,9 +3,9 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.deps import ambito_actual
+from app.deps import ambito_actual, usuario_actual
 from app.deps import solo_admin
-from app.models import Categoria, Equipo, Jugador
+from app.models import Categoria, Equipo, Jugador, Usuario
 from app.schemas import CategoriaIn
 
 router = APIRouter(tags=["categorias"])
@@ -65,6 +65,7 @@ def _cat(c: Categoria, n: int = 0) -> dict:
     return {
         "id": c.id, "nombre": c.nombre, "limita_anio": c.limita_anio, "anio_minimo": c.anio_minimo,
         "num_equipos": n, "num_grupos": c.num_grupos, "grupos": letras(c.num_grupos), "rama": c.rama or "",
+        "valor_inscripcion": c.valor_inscripcion,
     }
 
 
@@ -84,14 +85,18 @@ async def _nombre_libre(db: AsyncSession, nombre: str, excepto: int | None = Non
 
 
 @router.get("/categorias")
-async def listar(db: AsyncSession = Depends(get_db), amb: set[int] | None = Depends(ambito_actual)):
+async def listar(db: AsyncSession = Depends(get_db), amb: set[int] | None = Depends(ambito_actual), u: Usuario = Depends(usuario_actual)):
     cuentas = dict((await db.execute(
         select(Equipo.categoria_id, func.count()).where(Equipo.categoria_id.is_not(None)).group_by(Equipo.categoria_id)
     )).all())
     q = select(Categoria).order_by(Categoria.nombre)
     if amb is not None:
         q = q.where(Categoria.id.in_(select(Equipo.categoria_id).where(Equipo.id.in_(amb))))
-    return [_cat(c, cuentas.get(c.id, 0)) for c in (await db.execute(q)).scalars()]
+    out = [_cat(c, cuentas.get(c.id, 0)) for c in (await db.execute(q)).scalars()]
+    if u.rol != "admin":
+        for c in out:
+            del c["valor_inscripcion"]  # el cobro de inscripciones es solo del administrador
+    return out
 
 
 @router.post("/categorias", status_code=201, dependencies=[Depends(solo_admin)])
@@ -108,6 +113,7 @@ async def editar(cid: int, data: CategoriaIn, db: AsyncSession = Depends(get_db)
     c = await _get(db, cid)
     await _nombre_libre(db, data.nombre, excepto=cid)
     c.nombre, c.limita_anio, c.anio_minimo, c.rama = data.nombre, data.limita_anio, data.anio_minimo, data.rama
+    c.valor_inscripcion = data.valor_inscripcion
     if data.num_grupos != c.num_grupos:
         equipos = list((await db.execute(select(Equipo).where(Equipo.categoria_id == cid))).scalars())
         if data.num_grupos == 1:

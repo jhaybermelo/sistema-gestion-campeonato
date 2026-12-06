@@ -73,6 +73,22 @@ class Categoria(Base):
     # Grupos de la fase de grupos (A, B, C…). 1 = sin grupos: una sola tabla.
     num_grupos: Mapped[int] = mapped_column(Integer, default=1)
     rama: Mapped[str] = mapped_column(String(10), default="")  # masculina | femenina | mixta | "" (sin indicar)
+    # Valor de la inscripción por equipo (pesos). 0 = aún sin definir.
+    valor_inscripcion: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Abono(Base):
+    """Pago (total o parcial) de la inscripción de un equipo; se registra con el medio de pago."""
+
+    __tablename__ = "abonos"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    equipo_id: Mapped[int] = mapped_column(ForeignKey("equipos.id"), index=True)
+    monto: Mapped[int] = mapped_column(Integer)
+    metodo: Mapped[str] = mapped_column(String(10))  # nequi | efectivo
+    fecha: Mapped[date] = mapped_column(Date)
+    nota: Mapped[str] = mapped_column(String(200), default="")
+    registrado_por: Mapped[str] = mapped_column(String(60), default="")
+    creado_en: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
 class Equipo(Base):

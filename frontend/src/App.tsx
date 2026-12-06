@@ -20,6 +20,7 @@ import EstadisticasPage from './pages/EstadisticasPage'
 import ConfigPage from './pages/ConfigPage'
 import UsuariosPage from './pages/UsuariosPage'
 import TarjetasPage from './pages/TarjetasPage'
+import InscripcionesPage from './pages/InscripcionesPage'
 import CuentaPage from './pages/CuentaPage'
 
 function Layout() {
@@ -68,6 +69,7 @@ export default function App() {
         <Route path="/categorias" element={<SoloAdmin><CategoriasPage /></SoloAdmin>} />
         <Route path="/equipos" element={<EquiposPage />} />
         <Route path="/tarjetas" element={<SoloAdmin><TarjetasPage /></SoloAdmin>} />
+        <Route path="/inscripciones" element={<SoloAdmin><InscripcionesPage /></SoloAdmin>} />
         <Route path="/usuarios" element={<SoloAdmin><UsuariosPage /></SoloAdmin>} />
         <Route path="/config" element={<SoloAdmin><ConfigPage /></SoloAdmin>} />
         <Route path="*" element={<Inicio />} />

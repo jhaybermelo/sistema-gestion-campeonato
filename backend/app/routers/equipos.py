@@ -248,7 +248,7 @@ async def editar_equipo(equipo_id: int, data: EquipoIn, db: AsyncSession = Depen
 
 @router.delete("/equipos/{equipo_id}", status_code=204, dependencies=[Depends(solo_admin)])
 async def eliminar_equipo(equipo_id: int, db: AsyncSession = Depends(get_db)):
-    from app.models import UsuarioEquipo
+    from app.models import Abono, UsuarioEquipo
 
     e = await _get_equipo(db, equipo_id)
     usado = await db.execute(
@@ -256,6 +256,8 @@ async def eliminar_equipo(equipo_id: int, db: AsyncSession = Depends(get_db)):
     )
     if usado.first():
         raise HTTPException(409, "El equipo tiene partidos registrados. Márcalo como inactivo en lugar de eliminarlo.")
+    if (await db.execute(select(Abono.id).where(Abono.equipo_id == equipo_id).limit(1))).first():
+        raise HTTPException(409, "El equipo tiene abonos de inscripción registrados. Márcalo como inactivo en lugar de eliminarlo.")
     await db.execute(delete(UsuarioEquipo).where(UsuarioEquipo.equipo_id == equipo_id))
     await db.execute(delete(Jugador).where(Jugador.equipo_id == equipo_id))
     await db.delete(e)

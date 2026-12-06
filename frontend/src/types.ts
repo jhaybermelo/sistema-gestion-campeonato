@@ -31,6 +31,38 @@ export interface Categoria {
   num_grupos: number
   grupos: string[]
   rama: '' | 'masculina' | 'femenina' | 'mixta'
+  valor_inscripcion: number
+}
+
+export interface Abono {
+  id: number
+  monto: number
+  metodo: 'nequi' | 'efectivo'
+  fecha: string
+  nota: string
+  registrado_por: string
+}
+
+export interface InscripcionEquipo {
+  equipo_id: number
+  equipo: string
+  activo: boolean
+  grupo: string | null
+  categoria_id: number | null
+  categoria: string | null
+  valor: number
+  abonado: number
+  saldo: number
+  estado: 'pagada' | 'abono' | 'pendiente' | 'sin_valor'
+  abonos: Abono[]
+}
+
+export interface Inscripciones {
+  equipos: InscripcionEquipo[]
+  total_valor: number
+  total_abonado: number
+  total_saldo: number
+  por_metodo: { nequi: number; efectivo: number }
 }
 
 export interface Jugador {

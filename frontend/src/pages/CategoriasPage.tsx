@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { api, errorToast } from '../api/client'
+import { api, errorToast, fmtMoneda } from '../api/client'
 import { useCategorias } from '../api/hooks'
 import type { Categoria } from '../types'
 
@@ -15,8 +15,9 @@ export default function CategoriasPage() {
   const [anio, setAnio] = useState('')
   const [grupos, setGrupos] = useState('1')
   const [rama, setRama] = useState<Categoria['rama']>('')
+  const [valor, setValor] = useState('')
 
-  const limpiar = () => { setEditId(null); setNombre(''); setLimita(false); setAnio(''); setGrupos('1'); setRama('') }
+  const limpiar = () => { setEditId(null); setNombre(''); setLimita(false); setAnio(''); setGrupos('1'); setRama(''); setValor('') }
   const refrescar = () => { qc.invalidateQueries({ queryKey: ['categorias'] }); qc.invalidateQueries({ queryKey: ['equipos'] }); qc.invalidateQueries({ queryKey: ['tabla'] }) }
 
   const nGrupos = Math.min(16, Math.max(1, Number(grupos) || 1))
@@ -24,7 +25,7 @@ export default function CategoriasPage() {
 
   const guardar = useMutation({
     mutationFn: () => {
-      const body = { nombre, limita_anio: limita, anio_minimo: limita ? Number(anio) : anio ? Number(anio) : null, num_grupos: nGrupos, rama }
+      const body = { nombre, limita_anio: limita, anio_minimo: limita ? Number(anio) : anio ? Number(anio) : null, num_grupos: nGrupos, rama, valor_inscripcion: Number(valor) || 0 }
       return editId ? api.put(`/categorias/${editId}`, body) : api.post('/categorias', body)
     },
     onSuccess: () => { toast.success(editId ? 'Categoría actualizada' : 'Categoría creada'); limpiar(); refrescar() },
@@ -37,7 +38,7 @@ export default function CategoriasPage() {
   })
 
   const editar = (c: Categoria) => {
-    setEditId(c.id); setNombre(c.nombre); setLimita(c.limita_anio); setAnio(c.anio_minimo ? String(c.anio_minimo) : ''); setGrupos(String(c.num_grupos)); setRama(c.rama ?? '')
+    setEditId(c.id); setNombre(c.nombre); setLimita(c.limita_anio); setAnio(c.anio_minimo ? String(c.anio_minimo) : ''); setGrupos(String(c.num_grupos)); setRama(c.rama ?? ''); setValor(c.valor_inscripcion ? String(c.valor_inscripcion) : '')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   const valido = nombre.trim() && (!limita || Number(anio) >= 1900)
@@ -60,6 +61,12 @@ export default function CategoriasPage() {
             <option value="mixta">Mixta</option>
           </select>
           <p className="mt-1 text-xs text-slate-500">Sale en la columna RAMA de la programación.</p>
+        </div>
+
+        <div>
+          <label className="lbl">Valor de la inscripción por equipo ($)</label>
+          <input className="input" type="number" min={0} step={1} inputMode="numeric" placeholder="Ej: 250000" value={valor} onChange={(e) => setValor(e.target.value)} />
+          <p className="mt-1 text-xs text-slate-500">Se usa en <b>Inscripciones</b> para calcular cuánto le queda por pagar a cada equipo.</p>
         </div>
 
         <div>
@@ -105,7 +112,7 @@ export default function CategoriasPage() {
               <div className="min-w-[160px] flex-1">
                 <div className="font-semibold">{c.nombre}</div>
                 <div className="text-xs text-slate-500">
-                  {c.rama && <>Rama {c.rama} · </>}{c.limita_anio ? `Nacidos en ${c.anio_minimo} o antes` : 'Sin restricción de edad'} · {c.num_equipos} equipo{c.num_equipos === 1 ? '' : 's'}
+                  {c.rama && <>Rama {c.rama} · </>}{c.valor_inscripcion > 0 && <>Inscripción {fmtMoneda(c.valor_inscripcion)} · </>}{c.limita_anio ? `Nacidos en ${c.anio_minimo} o antes` : 'Sin restricción de edad'} · {c.num_equipos} equipo{c.num_equipos === 1 ? '' : 's'}
                   {c.num_grupos > 1 && <> · <b>{c.num_grupos} grupos</b> ({c.grupos.join(', ')})</>}
                 </div>
               </div>

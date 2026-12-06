@@ -43,6 +43,7 @@ class CategoriaIn(In):
     anio_minimo: int | None = Field(None, ge=1900, le=2100)
     num_grupos: int = Field(1, ge=1, le=16)
     rama: Literal["", "masculina", "femenina", "mixta"] = ""
+    valor_inscripcion: int = Field(0, ge=0, le=100_000_000)
 
     @model_validator(mode="after")
     def _exige_anio(self):
@@ -106,6 +107,13 @@ class EventoIn(In):
 
 class AjusteIn(In):
     restante_seg: int = Field(ge=0, le=60 * 90)
+
+
+class AbonoIn(In):
+    monto: int = Field(gt=0, le=100_000_000)
+    metodo: Literal["nequi", "efectivo"]
+    fecha: date | None = None  # por defecto, hoy
+    nota: str = Field("", max_length=200)
 
 
 class SaqueIn(In):

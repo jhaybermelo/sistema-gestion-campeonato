@@ -16,14 +16,14 @@ from app.routers import auth, usuarios
 from app.security import hash_password
 from app.sincronizacion import SincronizacionMiddleware
 import secrets
-from app.routers import categorias, derrotero, equipos, partidos, reportes, tarjetas
+from app.routers import categorias, derrotero, equipos, inscripciones, partidos, reportes, tarjetas
 
 
 def _migrar(conn):
     """Agrega columnas nuevas a bases de datos ya creadas (sin perder datos)."""
     insp = inspect(conn)
     nuevas = {
-        "categorias": [("num_grupos", "INTEGER NOT NULL DEFAULT 1"), ("rama", "VARCHAR(10) NOT NULL DEFAULT ''")],
+        "categorias": [("num_grupos", "INTEGER NOT NULL DEFAULT 1"), ("rama", "VARCHAR(10) NOT NULL DEFAULT ''"), ("valor_inscripcion", "INTEGER NOT NULL DEFAULT 0")],
         "equipos": [("categoria_id", "INTEGER REFERENCES categorias(id)"), ("grupo", "VARCHAR(2)"), ("sorteo", "INTEGER")],
         "jugadores": [("anio_nacimiento", "INTEGER")],
         "partidos": [
@@ -102,7 +102,7 @@ app.add_middleware(
 
 app.include_router(auth.router, prefix="/api")
 app.include_router(usuarios.router, prefix="/api")  # ya exige administrador
-for r in (categorias.router, derrotero.router, equipos.router, partidos.router, reportes.router, tarjetas.router):
+for r in (categorias.router, derrotero.router, equipos.router, inscripciones.router, partidos.router, reportes.router, tarjetas.router):
     app.include_router(r, prefix="/api", dependencies=[Depends(usuario_actual)])
 
 # Si el frontend ya fue compilado (frontend/dist), el mismo servidor lo entrega.
