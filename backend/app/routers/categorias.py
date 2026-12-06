@@ -93,7 +93,7 @@ async def listar(db: AsyncSession = Depends(get_db), amb: set[int] | None = Depe
     if amb is not None:
         q = q.where(Categoria.id.in_(select(Equipo.categoria_id).where(Equipo.id.in_(amb))))
     out = [_cat(c, cuentas.get(c.id, 0)) for c in (await db.execute(q)).scalars()]
-    if u.rol != "admin":
+    if u.rol not in ("admin", "ventas"):
         for c in out:
             del c["valor_inscripcion"]  # el cobro de inscripciones es solo del administrador
     return out

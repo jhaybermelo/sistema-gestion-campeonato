@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { NavLink, useLocation } from 'react-router-dom'
 import {
   BarChart3, CalendarDays, ChevronDown, CreditCard, LayoutDashboard, Layers, ListOrdered, LogOut, Menu as MenuIcon,
-  Settings, Shield, Trophy, UserCircle, Users, Wallet, X,
+  Receipt, Settings, Shield, Store, Trophy, UserCircle, Users, Wallet, X,
 } from 'lucide-react'
 import clsx from 'clsx'
 import type { Usuario } from '../auth'
@@ -14,7 +14,8 @@ interface Item { to: string; label: string; icon: Icono; roles: Rol[] }
 interface Grupo { label: string; icon: Icono; items: Item[] }
 type Entrada = Item | Grupo
 
-const TODOS: Rol[] = ['admin', 'planillero', 'delegado']
+const TODOS: Rol[] = ['admin', 'planillero', 'delegado', 'ventas']
+const DINERO: Rol[] = ['admin', 'ventas']
 
 // El planillero no ve Equipos; el delegado sí (sus planillas y las de su categoría).
 const MENU: Entrada[] = [
@@ -33,10 +34,16 @@ const MENU: Entrada[] = [
     ],
   },
   {
+    label: 'Finanzas', icon: Wallet, items: [
+      { to: '/caja', label: 'Caja diaria', icon: Receipt, roles: DINERO },
+      { to: '/inscripciones', label: 'Inscripciones', icon: Wallet, roles: DINERO },
+      { to: '/puntos-venta', label: 'Puntos de venta', icon: Store, roles: DINERO },
+    ],
+  },
+  {
     label: 'Administración', icon: Settings, items: [
       { to: '/categorias', label: 'Categorías', icon: Layers, roles: ['admin'] },
       { to: '/equipos', label: 'Equipos', icon: Shield, roles: ['admin', 'delegado'] },
-      { to: '/inscripciones', label: 'Inscripciones', icon: Wallet, roles: ['admin'] },
       { to: '/usuarios', label: 'Usuarios', icon: Users, roles: ['admin'] },
       { to: '/config', label: 'Ajustes', icon: Settings, roles: ['admin'] },
     ],

@@ -116,6 +116,29 @@ class AbonoIn(In):
     nota: str = Field("", max_length=200)
 
 
+class PuntoVentaIn(In):
+    nombre: str = Field(min_length=1, max_length=100)
+    responsable: str = Field("", max_length=100)
+    telefono: str = Field("", max_length=40)
+    descripcion: str = Field("", max_length=200)
+    valor: int = Field(0, ge=0, le=100_000_000)
+    activo: bool = True
+
+
+class MovimientoIn(In):
+    fecha: date | None = None  # por defecto, hoy
+    tipo: Literal["venta", "gasto", "fiado"]
+    concepto: str = Field(min_length=1, max_length=150)
+    persona: str = Field(default="", max_length=100)  # obligatorio si es fiado
+    monto: int = Field(gt=0, le=1_000_000_000)
+    metodo: Literal["nequi", "efectivo"] = "efectivo"  # en un fiado, con qué pagará
+
+
+class PagoFiadoIn(In):
+    fecha: date | None = None  # por defecto, hoy
+    metodo: Literal["nequi", "efectivo"]
+
+
 class SaqueIn(In):
     equipo_id: int | None = None  # None = quitar la marca
 

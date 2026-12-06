@@ -57,6 +57,67 @@ export interface InscripcionEquipo {
   abonos: Abono[]
 }
 
+export interface PuntoVenta {
+  id: number
+  nombre: string
+  responsable: string
+  telefono: string
+  descripcion: string
+  valor: number
+  activo: boolean
+  abonado: number
+  saldo: number
+  estado: 'pagada' | 'abono' | 'pendiente' | 'sin_valor'
+  abonos: Abono[]
+}
+
+export interface PuntosVenta {
+  puntos: PuntoVenta[]
+  total_valor: number
+  total_abonado: number
+  total_saldo: number
+  por_metodo: { nequi: number; efectivo: number }
+}
+
+export interface Movimiento {
+  id: number
+  fecha: string
+  tipo: 'venta' | 'gasto' | 'fiado'
+  concepto: string
+  persona: string
+  monto: number
+  metodo: 'nequi' | 'efectivo'
+  pagado: boolean
+  fecha_pago: string | null
+  cobro: boolean
+  registrado_por: string
+}
+
+export interface DiaCaja {
+  fecha: string
+  ventas: number
+  gastos: number
+  neto: number
+  acumulado: number
+  movimientos: Movimiento[]
+}
+
+export interface Caja {
+  dias: DiaCaja[]
+  fiados: Movimiento[]
+  ventas: number
+  gastos: number
+  resumen: {
+    inscripciones: number
+    puntos_venta: number
+    ventas: number
+    gastos: number
+    fiados_por_cobrar: number
+    disponible: number
+    por_metodo: Record<'nequi' | 'efectivo', { ingresos: number; gastos: number; disponible: number }>
+  }
+}
+
 export interface Inscripciones {
   equipos: InscripcionEquipo[]
   total_valor: number

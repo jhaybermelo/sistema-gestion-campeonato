@@ -7,8 +7,8 @@ import { api, errorToast } from '../api/client'
 import { useAuth, type Usuario } from '../auth'
 import type { Equipo } from '../types'
 
-const ROL = { admin: 'Administrador', planillero: 'Planillero', delegado: 'Delegado' } as const
-const COLOR_ROL = { admin: 'bg-amber-100 text-amber-800', planillero: 'bg-emerald-100 text-emerald-800', delegado: 'bg-sky-100 text-sky-800' } as const
+const ROL = { admin: 'Administrador', planillero: 'Planillero', delegado: 'Delegado', ventas: 'Ventas' } as const
+const COLOR_ROL = { admin: 'bg-amber-100 text-amber-800', planillero: 'bg-emerald-100 text-emerald-800', delegado: 'bg-sky-100 text-sky-800', ventas: 'bg-fuchsia-100 text-fuchsia-800' } as const
 
 export default function UsuariosPage() {
   const qc = useQueryClient()
@@ -80,6 +80,7 @@ export default function UsuariosPage() {
           <select className="input" value={rol} onChange={(e) => setRol(e.target.value as Usuario['rol'])}>
             <option value="planillero">Planillero: opera los partidos</option>
             <option value="delegado">Delegado: su planilla y consulta</option>
+            <option value="ventas">Ventas: inscripciones, puntos de venta y caja</option>
             <option value="admin">Administrador: todo</option>
           </select>
         </div>

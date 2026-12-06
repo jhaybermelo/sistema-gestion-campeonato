@@ -26,7 +26,7 @@ class Usuario(Base):
     usuario: Mapped[str] = mapped_column(String(30), unique=True)  # siempre en minúsculas
     nombre: Mapped[str] = mapped_column(String(100))
     password_hash: Mapped[str] = mapped_column(String(100))
-    rol: Mapped[str] = mapped_column(String(15), default="planillero")  # admin | planillero | delegado
+    rol: Mapped[str] = mapped_column(String(15), default="planillero")  # admin | planillero | delegado | ventas
     activo: Mapped[bool] = mapped_column(Boolean, default=True)
     creado: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
@@ -87,6 +87,48 @@ class Abono(Base):
     metodo: Mapped[str] = mapped_column(String(10))  # nequi | efectivo
     fecha: Mapped[date] = mapped_column(Date)
     nota: Mapped[str] = mapped_column(String(200), default="")
+    registrado_por: Mapped[str] = mapped_column(String(60), default="")
+    creado_en: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class PuntoVenta(Base):
+    """Puesto de ventas que paga una cuota (valor acordado) por vender en el campeonato."""
+
+    __tablename__ = "puntos_venta"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(100), unique=True)
+    responsable: Mapped[str] = mapped_column(String(100), default="")
+    telefono: Mapped[str] = mapped_column(String(40), default="")
+    descripcion: Mapped[str] = mapped_column(String(200), default="")  # qué vende
+    valor: Mapped[int] = mapped_column(Integer, default=0)
+    activo: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class AbonoPunto(Base):
+    __tablename__ = "abonos_punto"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    punto_id: Mapped[int] = mapped_column(ForeignKey("puntos_venta.id"), index=True)
+    monto: Mapped[int] = mapped_column(Integer)
+    metodo: Mapped[str] = mapped_column(String(10))  # nequi | efectivo
+    fecha: Mapped[date] = mapped_column(Date)
+    nota: Mapped[str] = mapped_column(String(200), default="")
+    registrado_por: Mapped[str] = mapped_column(String(60), default="")
+    creado_en: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Movimiento(Base):
+    """Caja diaria: ventas y gastos de cada día."""
+
+    __tablename__ = "movimientos"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fecha: Mapped[date] = mapped_column(Date, index=True)
+    tipo: Mapped[str] = mapped_column(String(10))  # venta | gasto | fiado
+    concepto: Mapped[str] = mapped_column(String(150))
+    persona: Mapped[str] = mapped_column(String(100), default="")  # fiado: a nombre de quién
+    pagado: Mapped[bool] = mapped_column(Boolean, default=False)  # fiado: ya lo pagó
+    fecha_pago: Mapped[date | None] = mapped_column(Date, nullable=True)
+    monto: Mapped[int] = mapped_column(Integer)
+    metodo: Mapped[str] = mapped_column(String(10))  # nequi | efectivo
     registrado_por: Mapped[str] = mapped_column(String(60), default="")
     creado_en: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 

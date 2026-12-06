@@ -15,7 +15,7 @@ from app.security import hash_password
 
 router = APIRouter(prefix="/usuarios", tags=["usuarios"], dependencies=[Depends(solo_admin)])
 
-Rol = Literal["admin", "planillero", "delegado"]
+Rol = Literal["admin", "planillero", "delegado", "ventas"]
 
 
 class _ConEquipos(In):

@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.deps import solo_admin
+from app.deps import finanzas
 from app.models import Abono, Categoria, Equipo, Usuario
 from app.schemas import AbonoIn
 
@@ -53,7 +53,7 @@ async def _filas(db: AsyncSession, equipo_id: int | None = None) -> list[dict]:
     return [_fila(e, c, por_equipo.get(e.id, [])) for e, c in pares if e.activo or por_equipo.get(e.id)]
 
 
-@router.get("/inscripciones", dependencies=[Depends(solo_admin)])
+@router.get("/inscripciones", dependencies=[Depends(finanzas)])
 async def listar(db: AsyncSession = Depends(get_db)):
     filas = await _filas(db)
     por_metodo = {m: sum(a["monto"] for f in filas for a in f["abonos"] if a["metodo"] == m) for m in METODOS}
@@ -67,7 +67,7 @@ async def listar(db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/equipos/{equipo_id}/abonos", status_code=201)
-async def abonar(equipo_id: int, data: AbonoIn, db: AsyncSession = Depends(get_db), u: Usuario = Depends(solo_admin)):
+async def abonar(equipo_id: int, data: AbonoIn, db: AsyncSession = Depends(get_db), u: Usuario = Depends(finanzas)):
     fila = (await _filas(db, equipo_id) or [None])[0]
     if not fila:
         raise HTTPException(404, "Equipo no encontrado")
@@ -80,7 +80,7 @@ async def abonar(equipo_id: int, data: AbonoIn, db: AsyncSession = Depends(get_d
     return (await _filas(db, equipo_id))[0]
 
 
-@router.delete("/abonos/{abono_id}", dependencies=[Depends(solo_admin)])
+@router.delete("/abonos/{abono_id}", dependencies=[Depends(finanzas)])
 async def quitar(abono_id: int, db: AsyncSession = Depends(get_db)):
     a = await db.get(Abono, abono_id)
     if not a:

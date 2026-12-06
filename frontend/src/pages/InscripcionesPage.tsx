@@ -5,18 +5,16 @@ import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { api, errorToast, fmtFecha, fmtMoneda } from '../api/client'
 import { useCategorias } from '../api/hooks'
+import FormAbono, { METODO } from '../components/FormAbono'
 import type { Abono, InscripcionEquipo, Inscripciones } from '../types'
 
 type Filtro = 'todos' | 'pendientes' | 'pagadas'
-const METODO: Record<Abono['metodo'], string> = { nequi: 'Nequi', efectivo: 'Efectivo' }
 const ESTADO = {
   pagada: { txt: 'Pagada', cls: 'bg-emerald-100 text-emerald-800' },
   abono: { txt: 'Con abonos', cls: 'bg-amber-100 text-amber-800' },
   pendiente: { txt: 'Sin pagar', cls: 'bg-red-100 text-red-700' },
   sin_valor: { txt: 'Sin valor definido', cls: 'bg-slate-100 text-slate-600' },
 } as const
-
-const hoy = () => new Date().toLocaleDateString('en-CA')
 
 /** Solo administradores: inscripción por equipo según el valor de su categoría, con abonos en Nequi o efectivo. */
 export default function InscripcionesPage() {
@@ -28,7 +26,7 @@ export default function InscripcionesPage() {
   const [abierto, setAbierto] = useState<number | null>(null)
 
   const { data, isLoading } = useQuery({ queryKey: ['inscripciones'], queryFn: async () => (await api.get<Inscripciones>('/inscripciones')).data })
-  const refrescar = () => qc.invalidateQueries({ queryKey: ['inscripciones'] })
+  const refrescar = () => { qc.invalidateQueries({ queryKey: ['inscripciones'] }); qc.invalidateQueries({ queryKey: ['caja'] }) }
 
   const quitar = useMutation({
     mutationFn: async (id: number) => (await api.delete<InscripcionEquipo>(`/abonos/${id}`)).data,
@@ -112,7 +110,7 @@ export default function InscripcionesPage() {
               </div>
             </div>
 
-            {abierto === e.equipo_id && e.saldo > 0 && <FormAbono equipo={e} alGuardar={(f) => {
+            {abierto === e.equipo_id && e.saldo > 0 && <FormAbono id={e.equipo_id} saldo={e.saldo} enviar={async (d) => (await api.post<InscripcionEquipo>(`/equipos/${e.equipo_id}/abonos`, d)).data} alGuardar={(f) => {
               refrescar()
               toast.success(f.saldo > 0 ? `Abono registrado. Queda por pagar ${fmtMoneda(f.saldo)}` : 'Abono registrado. ¡Inscripción pagada completa!', { duration: 5000 })
               setAbierto(null)
@@ -141,58 +139,5 @@ export default function InscripcionesPage() {
         ))}
       </div>
     </div>
-  )
-}
-
-function FormAbono({ equipo, alGuardar }: { equipo: InscripcionEquipo; alGuardar: (f: InscripcionEquipo) => void }) {
-  const [monto, setMonto] = useState('')
-  const [metodo, setMetodo] = useState<Abono['metodo']>('efectivo')
-  const [fecha, setFecha] = useState(hoy())
-  const [nota, setNota] = useState('')
-  const valor = Number(monto) || 0
-  const excede = valor > equipo.saldo
-
-  const guardar = useMutation({
-    mutationFn: async () => (await api.post<InscripcionEquipo>(`/equipos/${equipo.equipo_id}/abonos`, { monto: valor, metodo, fecha, nota })).data,
-    onSuccess: alGuardar,
-    onError: errorToast,
-  })
-
-  return (
-    <form className="mt-3 space-y-3 rounded-xl bg-slate-50 p-3" onSubmit={(ev) => { ev.preventDefault(); if (valor > 0 && !excede) guardar.mutate() }}>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div>
-          <label className="lbl" htmlFor={`monto-${equipo.equipo_id}`}>Valor del abono ($)</label>
-          <input id={`monto-${equipo.equipo_id}`} className="input" type="number" min={1} step={1} inputMode="numeric" value={monto} onChange={(ev) => setMonto(ev.target.value)} autoFocus />
-          <button type="button" className="mt-1 text-xs font-medium text-emerald-700 underline" onClick={() => setMonto(String(equipo.saldo))}>Pagar todo lo que falta ({fmtMoneda(equipo.saldo)})</button>
-        </div>
-        <div>
-          <span className="lbl">Medio de pago</span>
-          <div className="flex gap-2" role="group" aria-label="Medio de pago">
-            {(['efectivo', 'nequi'] as const).map((m) => (
-              <button key={m} type="button" aria-pressed={metodo === m} onClick={() => setMetodo(m)} className={clsx('btn flex-1', metodo === m ? 'btn-pri' : 'btn-sec')}>
-                {m === 'nequi' ? <Smartphone size={15} /> : <Banknote size={15} />} {METODO[m]}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <label className="lbl" htmlFor={`fecha-${equipo.equipo_id}`}>Fecha</label>
-          <input id={`fecha-${equipo.equipo_id}`} className="input" type="date" value={fecha} max={hoy()} onChange={(ev) => setFecha(ev.target.value)} />
-        </div>
-      </div>
-      <div>
-        <label className="lbl" htmlFor={`nota-${equipo.equipo_id}`}>Nota (opcional)</label>
-        <input id={`nota-${equipo.equipo_id}`} className="input" maxLength={200} placeholder="Ej: lo pagó el delegado" value={nota} onChange={(ev) => setNota(ev.target.value)} />
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className={clsx('text-sm font-semibold', excede ? 'text-red-600' : 'text-slate-700')} aria-live="polite">
-          {excede
-            ? `El abono supera lo que falta por pagar (${fmtMoneda(equipo.saldo)})`
-            : valor > 0 ? `Con este abono quedará por pagar ${fmtMoneda(equipo.saldo - valor)}` : `Falta por pagar ${fmtMoneda(equipo.saldo)}`}
-        </p>
-        <button className="btn btn-pri" disabled={valor <= 0 || excede || guardar.isPending}>Registrar abono</button>
-      </div>
-    </form>
   )
 }

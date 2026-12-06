@@ -9,7 +9,7 @@ export interface Usuario {
   id: number
   usuario: string
   nombre: string
-  rol: 'admin' | 'planillero' | 'delegado'
+  rol: 'admin' | 'planillero' | 'delegado' | 'ventas'
   activo: boolean
   equipo_ids: number[]
 }
@@ -18,7 +18,8 @@ interface AuthCtx {
   user: Usuario | null | undefined // undefined = comprobando sesión
   esAdmin: boolean
   esDelegado: boolean
-  puedeOperar: boolean // admin y planillero operan partidos; el delegado solo consulta
+  esFinanzas: boolean // admin y ventas: inscripciones, puntos de venta y caja
+  puedeOperar: boolean // admin y planillero operan partidos; delegado y ventas solo consultan
   login: (usuario: string, password: string) => Promise<void>
   logout: () => void
 }
@@ -61,5 +62,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(r.data.usuario)
   }
 
-  return <Ctx.Provider value={{ user, esAdmin: user?.rol === 'admin', esDelegado: user?.rol === 'delegado', puedeOperar: !!user && user.rol !== 'delegado', login, logout }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ user, esAdmin: user?.rol === 'admin', esDelegado: user?.rol === 'delegado', esFinanzas: user?.rol === 'admin' || user?.rol === 'ventas', puedeOperar: user?.rol === 'admin' || user?.rol === 'planillero', login, logout }}>{children}</Ctx.Provider>
 }

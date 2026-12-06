@@ -26,10 +26,17 @@ async def solo_admin(u: Usuario = Depends(usuario_actual)) -> Usuario:
     return u
 
 
+async def finanzas(u: Usuario = Depends(usuario_actual)) -> Usuario:
+    """Dinero (inscripciones, puntos de venta, caja): administrador y rol ventas."""
+    if u.rol not in ("admin", "ventas"):
+        raise HTTPException(403, "Esta sección es solo para administración y ventas")
+    return u
+
+
 async def operador(u: Usuario = Depends(usuario_actual)) -> Usuario:
     """Quien puede operar un partido (cronómetro, eventos, planilla del partido): admin y planillero."""
-    if u.rol == "delegado":
-        raise HTTPException(403, "Los delegados no pueden operar partidos")
+    if u.rol in ("delegado", "ventas"):
+        raise HTTPException(403, "Tu rol no puede operar partidos")
     return u
 
 
@@ -39,7 +46,7 @@ async def equipos_de(db: AsyncSession, usuario_id: int) -> set[int]:
 
 
 async def equipos_visibles(db: AsyncSession, u: Usuario) -> set[int] | None:
-    """Equipos que el usuario puede ver. None = sin restricción (admin y planillero).
+    """Equipos que el usuario puede ver. None = sin restricción (admin, planillero y ventas).
     Un delegado ve sus equipos y los demás equipos de las categorías de sus equipos."""
     if u.rol != "delegado":
         return None

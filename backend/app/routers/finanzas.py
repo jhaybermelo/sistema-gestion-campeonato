@@ -1,0 +1,240 @@
+"""Dinero del campeonato (administrador y rol ventas): puntos de venta con su cuota y abonos, y la caja diaria
+con las ventas y los gastos de cada día."""
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database import get_db
+from app.deps import finanzas
+from app.models import Abono, AbonoPunto, Movimiento, PuntoVenta, Usuario
+from app.schemas import AbonoIn, MovimientoIn, PagoFiadoIn, PuntoVentaIn
+
+router = APIRouter(tags=["finanzas"], dependencies=[Depends(finanzas)])
+METODOS = ("nequi", "efectivo")
+
+
+def _pesos(n: int) -> str:
+    return f"${n:,}".replace(",", ".")
+
+
+# ---------------- puntos de venta ----------------
+
+def _punto(p: PuntoVenta, abonos: list[AbonoPunto]) -> dict:
+    abonado = sum(a.monto for a in abonos)
+    saldo = max(0, p.valor - abonado)
+    estado = "sin_valor" if p.valor <= 0 else "pagada" if abonado >= p.valor else "abono" if abonado else "pendiente"
+    return {
+        "id": p.id, "nombre": p.nombre, "responsable": p.responsable, "telefono": p.telefono,
+        "descripcion": p.descripcion, "valor": p.valor, "activo": p.activo,
+        "abonado": abonado, "saldo": saldo, "estado": estado,
+        "abonos": [
+            {"id": a.id, "monto": a.monto, "metodo": a.metodo, "fecha": a.fecha.isoformat(), "nota": a.nota, "registrado_por": a.registrado_por}
+            for a in sorted(abonos, key=lambda a: (a.fecha, a.id))
+        ],
+    }
+
+
+async def _puntos(db: AsyncSession, punto_id: int | None = None) -> list[dict]:
+    q = select(PuntoVenta).order_by(PuntoVenta.nombre)
+    if punto_id:
+        q = q.where(PuntoVenta.id == punto_id)
+    por: dict[int, list[AbonoPunto]] = {}
+    for a in (await db.execute(select(AbonoPunto))).scalars():
+        por.setdefault(a.punto_id, []).append(a)
+    return [_punto(p, por.get(p.id, [])) for p in (await db.execute(q)).scalars()]
+
+
+async def _get_punto(db: AsyncSession, punto_id: int) -> PuntoVenta:
+    p = await db.get(PuntoVenta, punto_id)
+    if not p:
+        raise HTTPException(404, "Punto de venta no encontrado")
+    return p
+
+
+async def _nombre_libre(db: AsyncSession, nombre: str, excepto: int | None = None):
+    q = select(PuntoVenta.id).where(PuntoVenta.nombre.ilike(nombre))
+    if excepto:
+        q = q.where(PuntoVenta.id != excepto)
+    if (await db.execute(q)).first():
+        raise HTTPException(409, "Ya existe un punto de venta con ese nombre")
+
+
+@router.get("/puntos-venta")
+async def listar_puntos(db: AsyncSession = Depends(get_db)):
+    filas = await _puntos(db)
+    return {
+        "puntos": filas,
+        "total_valor": sum(f["valor"] for f in filas if f["activo"]),
+        "total_abonado": sum(f["abonado"] for f in filas),
+        "total_saldo": sum(f["saldo"] for f in filas if f["activo"]),
+        "por_metodo": {m: sum(a["monto"] for f in filas for a in f["abonos"] if a["metodo"] == m) for m in METODOS},
+    }
+
+
+@router.post("/puntos-venta", status_code=201)
+async def crear_punto(data: PuntoVentaIn, db: AsyncSession = Depends(get_db)):
+    await _nombre_libre(db, data.nombre.strip())
+    p = PuntoVenta(**{**data.model_dump(), "nombre": data.nombre.strip()})
+    db.add(p)
+    await db.commit()
+    return (await _puntos(db, p.id))[0]
+
+
+@router.put("/puntos-venta/{punto_id}")
+async def editar_punto(punto_id: int, data: PuntoVentaIn, db: AsyncSession = Depends(get_db)):
+    p = await _get_punto(db, punto_id)
+    await _nombre_libre(db, data.nombre.strip(), excepto=punto_id)
+    for k, v in data.model_dump().items():
+        setattr(p, k, v.strip() if isinstance(v, str) else v)
+    await db.commit()
+    return (await _puntos(db, punto_id))[0]
+
+
+@router.delete("/puntos-venta/{punto_id}", status_code=204)
+async def eliminar_punto(punto_id: int, db: AsyncSession = Depends(get_db)):
+    p = await _get_punto(db, punto_id)
+    if (await db.execute(select(AbonoPunto.id).where(AbonoPunto.punto_id == punto_id).limit(1))).first():
+        raise HTTPException(409, "El punto de venta tiene abonos registrados. Márcalo como inactivo en lugar de eliminarlo.")
+    await db.delete(p)
+    await db.commit()
+
+
+@router.post("/puntos-venta/{punto_id}/abonos", status_code=201)
+async def abonar_punto(punto_id: int, data: AbonoIn, db: AsyncSession = Depends(get_db), u: Usuario = Depends(finanzas)):
+    fila = (await _puntos(db, punto_id) or [None])[0]
+    if not fila:
+        raise HTTPException(404, "Punto de venta no encontrado")
+    if fila["valor"] <= 0:
+        raise HTTPException(400, "Define primero el valor que debe pagar este punto de venta")
+    if data.monto > fila["saldo"]:
+        raise HTTPException(409, f"El abono ({_pesos(data.monto)}) supera lo que falta por pagar ({_pesos(fila['saldo'])})")
+    db.add(AbonoPunto(punto_id=punto_id, monto=data.monto, metodo=data.metodo, fecha=data.fecha or date.today(), nota=data.nota.strip(), registrado_por=u.usuario))
+    await db.commit()
+    return (await _puntos(db, punto_id))[0]
+
+
+@router.delete("/abonos-punto/{abono_id}")
+async def quitar_abono_punto(abono_id: int, db: AsyncSession = Depends(get_db)):
+    a = await db.get(AbonoPunto, abono_id)
+    if not a:
+        raise HTTPException(404, "Abono no encontrado")
+    punto_id = a.punto_id
+    await db.delete(a)
+    await db.commit()
+    return (await _puntos(db, punto_id))[0]
+
+
+# ---------------- caja diaria ----------------
+# Un fiado es una venta a crédito a nombre de alguien: no cuenta en caja hasta que paga; al pagar entra como venta
+# en la fecha y con el medio de pago con que pagó.
+
+def _mov(m: Movimiento, cobro: bool = False) -> dict:
+    return {
+        "id": m.id, "fecha": m.fecha.isoformat(), "tipo": m.tipo, "concepto": m.concepto, "persona": m.persona,
+        "monto": m.monto, "metodo": m.metodo, "pagado": m.pagado,
+        "fecha_pago": m.fecha_pago.isoformat() if m.fecha_pago else None,
+        "cobro": cobro, "registrado_por": m.registrado_por,
+    }
+
+
+def _entra(m: Movimiento) -> tuple[date, str] | None:
+    """(fecha, tipo) con que el movimiento cuenta en la caja; None si todavía no cuenta."""
+    if m.tipo == "fiado":
+        return (m.fecha_pago or m.fecha, "venta") if m.pagado else None
+    return m.fecha, m.tipo
+
+
+@router.get("/caja")
+async def caja(db: AsyncSession = Depends(get_db)):
+    movs = list((await db.execute(select(Movimiento).order_by(Movimiento.fecha, Movimiento.id))).scalars())
+    por_dia: dict[date, list[dict]] = {}
+    ventas_d: dict[date, int] = {}
+    gastos_d: dict[date, int] = {}
+    for m in movs:
+        por_dia.setdefault(m.fecha, []).append(_mov(m))
+        e = _entra(m)
+        if e:
+            (ventas_d if e[1] == "venta" else gastos_d)[e[0]] = (ventas_d if e[1] == "venta" else gastos_d).get(e[0], 0) + m.monto
+        if m.tipo == "fiado" and m.pagado and m.fecha_pago and m.fecha_pago != m.fecha:
+            por_dia.setdefault(m.fecha_pago, []).append(_mov(m, cobro=True))  # aparece también el día que se cobró
+    dias, acumulado = [], 0
+    for f in sorted(set(por_dia) | set(ventas_d) | set(gastos_d)):
+        v, g = ventas_d.get(f, 0), gastos_d.get(f, 0)
+        acumulado += v - g
+        dias.append({"fecha": f.isoformat(), "ventas": v, "gastos": g, "neto": v - g, "acumulado": acumulado, "movimientos": por_dia.get(f, [])})
+    dias.reverse()  # el más reciente primero
+
+    ventas = sum(ventas_d.values())
+    gastos = sum(gastos_d.values())
+    fiados = [m for m in movs if m.tipo == "fiado"]
+    por_cobrar = sum(m.monto for m in fiados if not m.pagado)
+    inscr = list((await db.execute(select(Abono))).scalars())
+    puntos = list((await db.execute(select(AbonoPunto))).scalars())
+
+    def por(metodo: str) -> dict:
+        i = sum(a.monto for a in inscr if a.metodo == metodo)
+        p = sum(a.monto for a in puntos if a.metodo == metodo)
+        v = sum(m.monto for m in movs if (e := _entra(m)) and e[1] == "venta" and m.metodo == metodo)
+        g = sum(m.monto for m in movs if m.tipo == "gasto" and m.metodo == metodo)
+        return {"ingresos": i + p + v, "gastos": g, "disponible": i + p + v - g}
+
+    ing_i, ing_p = sum(a.monto for a in inscr), sum(a.monto for a in puntos)
+    return {
+        "dias": dias,
+        "ventas": ventas, "gastos": gastos,
+        "fiados": [_mov(m) for m in sorted(fiados, key=lambda m: (m.pagado, m.fecha, m.id))],
+        "resumen": {
+            "inscripciones": ing_i, "puntos_venta": ing_p, "ventas": ventas, "gastos": gastos,
+            "fiados_por_cobrar": por_cobrar,
+            "disponible": ing_i + ing_p + ventas - gastos,
+            "por_metodo": {m: por(m) for m in METODOS},
+        },
+    }
+
+
+@router.post("/caja", status_code=201)
+async def registrar(data: MovimientoIn, db: AsyncSession = Depends(get_db), u: Usuario = Depends(finanzas)):
+    persona = data.persona.strip()
+    if data.tipo == "fiado" and not persona:
+        raise HTTPException(400, "Indica a nombre de quién queda el fiado")
+    m = Movimiento(fecha=data.fecha or date.today(), tipo=data.tipo, concepto=data.concepto.strip(), persona=persona if data.tipo == "fiado" else "",
+                   monto=data.monto, metodo=data.metodo, registrado_por=u.usuario)
+    db.add(m)
+    await db.commit()
+    return _mov(m)
+
+
+@router.put("/caja/{mov_id}/pagar")
+async def pagar_fiado(mov_id: int, data: PagoFiadoIn, db: AsyncSession = Depends(get_db)):
+    m = await db.get(Movimiento, mov_id)
+    if not m or m.tipo != "fiado":
+        raise HTTPException(404, "Fiado no encontrado")
+    if m.pagado:
+        raise HTTPException(409, "Este fiado ya está pagado")
+    f = data.fecha or date.today()
+    if f < m.fecha:
+        raise HTTPException(400, "El pago no puede ser anterior a la fecha del fiado")
+    m.pagado, m.fecha_pago, m.metodo = True, f, data.metodo
+    await db.commit()
+    return _mov(m)
+
+
+@router.put("/caja/{mov_id}/deshacer-pago")
+async def deshacer_pago(mov_id: int, db: AsyncSession = Depends(get_db)):
+    m = await db.get(Movimiento, mov_id)
+    if not m or m.tipo != "fiado":
+        raise HTTPException(404, "Fiado no encontrado")
+    m.pagado, m.fecha_pago = False, None
+    await db.commit()
+    return _mov(m)
+
+
+@router.delete("/caja/{mov_id}", status_code=204)
+async def quitar(mov_id: int, db: AsyncSession = Depends(get_db)):
+    m = await db.get(Movimiento, mov_id)
+    if not m:
+        raise HTTPException(404, "Movimiento no encontrado")
+    await db.delete(m)
+    await db.commit()
