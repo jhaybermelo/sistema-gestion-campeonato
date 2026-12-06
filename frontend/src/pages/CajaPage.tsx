@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Banknote, Check, Smartphone, Trash2, Undo2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Banknote, Check, FileText, Smartphone, Trash2, Undo2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { api, errorToast, fmtMoneda } from '../api/client'
@@ -60,6 +61,7 @@ export default function CajaPage() {
       <div>
         <h2 className="text-xl font-bold">Caja diaria</h2>
         <p className="text-sm text-slate-500">Registra las ventas y los gastos de cada día para saber cuánto va quedando.</p>
+        <Link to={dia ? `/caja/reporte?desde=${dia}&hasta=${dia}` : '/caja/reporte'} className="btn btn-sec mt-2"><FileText size={16} /> Reporte PDF{dia ? ' del día' : ''}</Link>
       </div>
 
       {r && (
