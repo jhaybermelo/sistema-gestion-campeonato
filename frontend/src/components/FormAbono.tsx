@@ -9,16 +9,18 @@ export const METODO: Record<Abono['metodo'], string> = { nequi: 'Nequi', efectiv
 export const hoy = () => new Date().toLocaleDateString('en-CA')
 
 /** Formulario de abono (valor, medio de pago, fecha, nota) que anticipa cuánto quedará por pagar. */
-export default function FormAbono({ id, saldo, enviar, alGuardar }: {
+export default function FormAbono({ id, saldo, enviar, alGuardar, inicial, cancelar }: {
   id: number | string
-  saldo: number
+  saldo: number  // lo máximo que se puede abonar (al editar, incluye el valor del propio abono)
+  inicial?: Abono  // si viene, se está editando ese abono
+  cancelar?: () => void
   enviar: (d: { monto: number; metodo: Abono['metodo']; fecha: string; nota: string }) => Promise<{ saldo: number }>
   alGuardar: (r: { saldo: number }) => void
 }) {
-  const [monto, setMonto] = useState('')
-  const [metodo, setMetodo] = useState<Abono['metodo']>('efectivo')
-  const [fecha, setFecha] = useState(hoy())
-  const [nota, setNota] = useState('')
+  const [monto, setMonto] = useState(inicial ? String(inicial.monto) : '')
+  const [metodo, setMetodo] = useState<Abono['metodo']>(inicial?.metodo ?? 'efectivo')
+  const [fecha, setFecha] = useState(inicial?.fecha ?? hoy())
+  const [nota, setNota] = useState(inicial?.nota ?? '')
   const valor = Number(monto) || 0
   const excede = valor > saldo
 
@@ -61,7 +63,10 @@ export default function FormAbono({ id, saldo, enviar, alGuardar }: {
             ? `El abono supera lo que falta por pagar (${fmtMoneda(saldo)})`
             : valor > 0 ? `Con este abono quedará por pagar ${fmtMoneda(saldo - valor)}` : `Falta por pagar ${fmtMoneda(saldo)}`}
         </p>
-        <button className="btn btn-pri" disabled={valor <= 0 || excede || guardar.isPending}>Registrar abono</button>
+        <div className="flex gap-2">
+          {cancelar && <button type="button" className="btn btn-sec" onClick={cancelar}>Cancelar</button>}
+          <button className="btn btn-pri" disabled={valor <= 0 || excede || guardar.isPending}>{inicial ? 'Guardar cambios' : 'Registrar abono'}</button>
+        </div>
       </div>
     </form>
   )

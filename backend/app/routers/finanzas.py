@@ -115,6 +115,20 @@ async def abonar_punto(punto_id: int, data: AbonoIn, db: AsyncSession = Depends(
     return (await _puntos(db, punto_id))[0]
 
 
+@router.put("/abonos-punto/{abono_id}")
+async def editar_abono_punto(abono_id: int, data: AbonoIn, db: AsyncSession = Depends(get_db)):
+    a = await db.get(AbonoPunto, abono_id)
+    if not a:
+        raise HTTPException(404, "Abono no encontrado")
+    fila = (await _puntos(db, a.punto_id))[0]
+    maximo = fila["saldo"] + a.monto
+    if data.monto > maximo:
+        raise HTTPException(409, f"El abono ({_pesos(data.monto)}) supera lo que se puede abonar ({_pesos(maximo)})")
+    a.monto, a.metodo, a.fecha, a.nota = data.monto, data.metodo, data.fecha or a.fecha, data.nota.strip()
+    await db.commit()
+    return (await _puntos(db, a.punto_id))[0]
+
+
 @router.delete("/abonos-punto/{abono_id}")
 async def quitar_abono_punto(abono_id: int, db: AsyncSession = Depends(get_db)):
     a = await db.get(AbonoPunto, abono_id)

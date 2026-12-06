@@ -21,6 +21,7 @@ export default function PuntosVentaPage() {
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const [q, setQ] = useState('')
   const [abierto, setAbierto] = useState<number | null>(null)
+  const [editando, setEditando] = useState<number | null>(null)
   const [editId, setEditId] = useState<number | null>(null)
   const [nombre, setNombre] = useState('')
   const [responsable, setResponsable] = useState('')
@@ -153,7 +154,11 @@ export default function PuntosVentaPage() {
 
             {p.abonos.length > 0 && (
               <div className="mt-2 divide-y divide-slate-100">
-                {p.abonos.map((a) => (
+                {p.abonos.map((a) => editando === a.id ? (
+                  <FormAbono key={a.id} id={`ed${a.id}`} inicial={a} saldo={p.saldo + a.monto} cancelar={() => setEditando(null)}
+                    enviar={async (d) => (await api.put<PuntoVenta>(`/abonos-punto/${a.id}`, d)).data}
+                    alGuardar={(f) => { refrescar(); setEditando(null); toast.success(f.saldo > 0 ? `Abono actualizado. Queda por pagar ${fmtMoneda(f.saldo)}` : 'Abono actualizado. Quedó pagado completo') }} />
+                ) : (
                   <div key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
                     <span className="w-24 shrink-0 text-slate-500">{fmtFecha(a.fecha)}</span>
                     <span className="w-24 font-semibold">{fmtMoneda(a.monto)}</span>
@@ -161,6 +166,7 @@ export default function PuntosVentaPage() {
                       {a.metodo === 'nequi' ? <Smartphone size={14} className="text-fuchsia-600" /> : <Banknote size={14} className="text-emerald-600" />} {METODO[a.metodo]}
                     </span>
                     <span className="min-w-[80px] flex-1 truncate text-xs text-slate-500">{a.nota}{a.registrado_por && ` · ${a.registrado_por}`}</span>
+                    <button className="btn btn-sec btn-icon" title="Editar abono" aria-label="Editar abono" onClick={() => setEditando(a.id)}><Pencil size={14} /></button>
                     <button className="btn btn-sec btn-icon" title="Eliminar abono" aria-label="Eliminar abono" disabled={quitar.isPending}
                       onClick={() => confirm(`¿Eliminar el abono de ${fmtMoneda(a.monto)} (${METODO[a.metodo]}) de ${p.nombre}?`) && quitar.mutate(a.id)}><Trash2 size={14} /></button>
                   </div>
