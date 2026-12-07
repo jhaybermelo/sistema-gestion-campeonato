@@ -130,7 +130,9 @@ class MovimientoIn(In):
     tipo: Literal["venta", "gasto", "fiado"]
     concepto: str = Field(min_length=1, max_length=150)
     persona: str = Field(default="", max_length=100)  # obligatorio si es fiado
-    monto: int = Field(gt=0, le=1_000_000_000)
+    cantidad: int = Field(default=1, ge=1, le=100_000)
+    valor_unitario: int = Field(default=0, ge=0, le=1_000_000_000)  # si viene, el total = cantidad × valor unitario
+    monto: int = Field(default=0, ge=0, le=1_000_000_000)  # total, si no se da el valor unitario
     metodo: Literal["nequi", "efectivo"] = "efectivo"  # en un fiado, con qué pagará
 
 

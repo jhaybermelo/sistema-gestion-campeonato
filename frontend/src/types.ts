@@ -85,6 +85,8 @@ export interface Movimiento {
   tipo: 'venta' | 'gasto' | 'fiado'
   concepto: string
   persona: string
+  cantidad: number
+  valor_unitario: number
   monto: number
   metodo: 'nequi' | 'efectivo'
   pagado: boolean

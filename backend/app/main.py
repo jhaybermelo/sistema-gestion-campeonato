@@ -37,6 +37,8 @@ def _migrar(conn):
         ],
         "movimientos": [
             ("persona", "VARCHAR(100) NOT NULL DEFAULT ''"),
+            ("cantidad", "INTEGER NOT NULL DEFAULT 1"),
+            ("valor_unitario", "INTEGER NOT NULL DEFAULT 0"),
             ("pagado", "BOOLEAN NOT NULL DEFAULT 0"),
             ("fecha_pago", "DATE"),
         ],

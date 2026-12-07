@@ -125,6 +125,8 @@ class Movimiento(Base):
     tipo: Mapped[str] = mapped_column(String(10))  # venta | gasto | fiado
     concepto: Mapped[str] = mapped_column(String(150))
     persona: Mapped[str] = mapped_column(String(100), default="")  # fiado: a nombre de quién
+    cantidad: Mapped[int] = mapped_column(Integer, default=1)
+    valor_unitario: Mapped[int] = mapped_column(Integer, default=0)  # 0 = solo se registró el total
     pagado: Mapped[bool] = mapped_column(Boolean, default=False)  # fiado: ya lo pagó
     fecha_pago: Mapped[date | None] = mapped_column(Date, nullable=True)
     monto: Mapped[int] = mapped_column(Integer)

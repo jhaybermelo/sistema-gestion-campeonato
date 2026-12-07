@@ -147,7 +147,7 @@ async def quitar_abono_punto(abono_id: int, db: AsyncSession = Depends(get_db)):
 def _mov(m: Movimiento, cobro: bool = False) -> dict:
     return {
         "id": m.id, "fecha": m.fecha.isoformat(), "tipo": m.tipo, "concepto": m.concepto, "persona": m.persona,
-        "monto": m.monto, "metodo": m.metodo, "pagado": m.pagado,
+        "cantidad": m.cantidad, "valor_unitario": m.valor_unitario, "monto": m.monto, "metodo": m.metodo, "pagado": m.pagado,
         "fecha_pago": m.fecha_pago.isoformat() if m.fecha_pago else None,
         "cobro": cobro, "registrado_por": m.registrado_por,
     }
@@ -213,8 +213,13 @@ async def registrar(data: MovimientoIn, db: AsyncSession = Depends(get_db), u: U
     persona = data.persona.strip()
     if data.tipo == "fiado" and not persona:
         raise HTTPException(400, "Indica a nombre de quién queda el fiado")
+    total = data.cantidad * data.valor_unitario if data.valor_unitario else data.monto
+    if total <= 0:
+        raise HTTPException(400, "Indica el valor")
+    if total > 1_000_000_000:
+        raise HTTPException(400, "El total es demasiado grande")
     m = Movimiento(fecha=data.fecha or date.today(), tipo=data.tipo, concepto=data.concepto.strip(), persona=persona if data.tipo == "fiado" else "",
-                   monto=data.monto, metodo=data.metodo, registrado_por=u.usuario)
+                   cantidad=data.cantidad, valor_unitario=data.valor_unitario, monto=total, metodo=data.metodo, registrado_por=u.usuario)
     db.add(m)
     await db.commit()
     return _mov(m)

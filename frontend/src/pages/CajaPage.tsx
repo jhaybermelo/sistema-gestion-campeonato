@@ -18,6 +18,7 @@ export default function CajaPage() {
   const [fecha, setFecha] = useState(hoy())
   const [concepto, setConcepto] = useState('')
   const [monto, setMonto] = useState('')
+  const [cantidad, setCantidad] = useState('1')
   const [metodo, setMetodo] = useState<Movimiento['metodo']>('efectivo')
   const [persona, setPersona] = useState('')
   const [dia, setDia] = useState('')
@@ -25,11 +26,11 @@ export default function CajaPage() {
 
   const { data, isLoading } = useQuery({ queryKey: ['caja'], queryFn: async () => (await api.get<Caja>('/caja')).data })
   const registrar = useMutation({
-    mutationFn: async () => (await api.post('/caja', { fecha, tipo, concepto, monto: Number(monto), metodo, persona })).data,
+    mutationFn: async () => (await api.post('/caja', { fecha, tipo, concepto, cantidad: Number(cantidad), valor_unitario: Number(monto), metodo, persona })).data,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['caja'] })
       toast.success(tipo === 'venta' ? 'Venta registrada' : tipo === 'gasto' ? 'Gasto registrado' : 'Fiado registrado')
-      setConcepto(''); setMonto(''); setPersona('')
+      setConcepto(''); setMonto(''); setCantidad('1'); setPersona('')
     },
     onError: errorToast,
   })
@@ -51,8 +52,9 @@ export default function CajaPage() {
 
   const r = data?.resumen
   const dias = (data?.dias ?? []).filter((d) => !dia || d.fecha === dia)
-  const valido = concepto.trim() && Number(monto) > 0 && (tipo !== 'fiado' || persona.trim())
+  const valido = concepto.trim() && Number(monto) > 0 && Number(cantidad) >= 1 && (tipo !== 'fiado' || persona.trim())
   const fiados = (data?.fiados ?? []).filter((f) => (verFiados === 'pagados') === f.pagado)
+  const total = (Number(cantidad) || 0) * (Number(monto) || 0)
   const etiqueta = { venta: 'Venta', gasto: 'Gasto', fiado: 'Fiado' } as const
   const color = { venta: 'bg-emerald-100 text-emerald-800', gasto: 'bg-red-100 text-red-700', fiado: 'bg-amber-100 text-amber-800' } as const
 
@@ -96,14 +98,18 @@ export default function CajaPage() {
             </button>
           ))}
         </div>
-        <div className="grid gap-3 sm:grid-cols-4">
-          <div className="sm:col-span-2">
+        <div className="grid gap-3 sm:grid-cols-6">
+          <div className="sm:col-span-3">
             <label className="lbl" htmlFor="caja-concepto">{tipo === 'gasto' ? 'En qué se gastó' : 'Qué se vendió'}</label>
             <input id="caja-concepto" className="input" maxLength={150} placeholder={tipo === 'gasto' ? 'Ej: árbitros, balones, sonido' : 'Ej: boletas, bebidas, camisetas'} value={concepto} onChange={(e) => setConcepto(e.target.value)} />
           </div>
-          <div><label className="lbl" htmlFor="caja-monto">Valor ($)</label><input id="caja-monto" className="input" type="number" min={1} step={1} inputMode="numeric" value={monto} onChange={(e) => setMonto(e.target.value)} /></div>
+          <div><label className="lbl" htmlFor="caja-cantidad">Cantidad</label><input id="caja-cantidad" className="input" type="number" min={1} step={1} inputMode="numeric" value={cantidad} onChange={(e) => setCantidad(e.target.value)} /></div>
+          <div><label className="lbl" htmlFor="caja-monto">Valor unitario ($)</label><input id="caja-monto" className="input" type="number" min={1} step={1} inputMode="numeric" value={monto} onChange={(e) => setMonto(e.target.value)} /></div>
           <div><label className="lbl" htmlFor="caja-fecha">Fecha</label><input id="caja-fecha" className="input" type="date" value={fecha} max={hoy()} onChange={(e) => setFecha(e.target.value)} /></div>
         </div>
+        <p className="text-right text-sm font-semibold text-slate-700" aria-live="polite">
+          {Number(cantidad) > 1 && Number(monto) > 0 ? `${cantidad} × ${fmtMoneda(Number(monto))} = ` : 'Total: '}<span className="text-base font-extrabold">{fmtMoneda(total)}</span>
+        </p>
         {tipo === 'fiado' && (
           <div>
             <label className="lbl" htmlFor="caja-persona">A nombre de quién</label>
@@ -187,7 +193,7 @@ export default function CajaPage() {
               {d.movimientos.map((m) => (
                 <div key={`${m.id}-${m.cobro}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
                   <span className={clsx('w-16 rounded px-2 py-0.5 text-center text-xs font-bold', m.cobro ? color.venta : color[m.tipo])}>{m.cobro ? 'Cobro' : etiqueta[m.tipo]}</span>
-                  <span className="min-w-[120px] flex-1">{m.concepto}{m.tipo === 'fiado' && <span className="block text-xs text-slate-500">{m.cobro ? `Fiado de ${m.persona}, del ${fechaLarga(m.fecha)}` : `a nombre de ${m.persona} · ${m.pagado ? 'pagado' : 'por cobrar'}`}</span>}</span>
+                  <span className="min-w-[120px] flex-1">{m.concepto}{m.cantidad > 1 && m.valor_unitario > 0 && <span className="block text-xs text-slate-500">{m.cantidad} × {fmtMoneda(m.valor_unitario)}</span>}{m.tipo === 'fiado' && <span className="block text-xs text-slate-500">{m.cobro ? `Fiado de ${m.persona}, del ${fechaLarga(m.fecha)}` : `a nombre de ${m.persona} · ${m.pagado ? 'pagado' : 'por cobrar'}`}</span>}</span>
                   {(m.tipo !== 'fiado' || m.pagado) && <span className="inline-flex items-center gap-1 text-xs text-slate-500">{m.metodo === 'nequi' ? <Smartphone size={13} /> : <Banknote size={13} />} {METODO[m.metodo]}</span>}
                   <span className={clsx('w-28 text-right font-semibold', m.tipo === 'gasto' && 'text-red-600', m.tipo === 'fiado' && !m.pagado && 'text-amber-700')}>{m.tipo === 'gasto' && '− '}{fmtMoneda(m.monto)}</span>
                   {!m.cobro ? (

@@ -68,7 +68,7 @@ export default function CajaReportePage() {
                 return (
                   <tr key={`${m.id}-${m.cobro}`}>
                     <td className={c}>
-                      {m.cobro ? 'Cobro de fiado' : m.tipo === 'fiado' ? 'Fiado' : ''}{m.tipo === 'fiado' ? ' · ' : ''}{m.concepto}
+                      {m.cobro ? 'Cobro de fiado' : m.tipo === 'fiado' ? 'Fiado' : ''}{m.tipo === 'fiado' ? ' · ' : ''}{m.concepto}{m.cantidad > 1 && m.valor_unitario > 0 && ` (${m.cantidad} × ${fmtMoneda(m.valor_unitario)})`}
                       {m.tipo === 'fiado' && <span className="block text-[10px] text-slate-600">a nombre de {m.persona}{m.cobro ? `, fiado del ${fmtFecha(m.fecha)}` : pendiente ? ' · por cobrar' : ' · pagado'}</span>}
                     </td>
                     <td className={`${c} text-center`}>{pendiente ? '—' : METODO[m.metodo]}</td>
