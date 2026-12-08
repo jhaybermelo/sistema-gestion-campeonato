@@ -5,6 +5,7 @@ import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { api, errorToast, fmtFecha, fmtMoneda } from '../api/client'
 import FormAbono, { hoy, METODO } from '../components/FormAbono'
+import Soporte, { subirSoporte } from '../components/Soporte'
 import type { Compra, Compras } from '../types'
 
 type Linea = { producto: string; cantidad: string; precio: string }
@@ -145,7 +146,16 @@ export default function ComprasPage() {
             </table>
 
             {abierto === c.id && c.saldo > 0 && (
-              <FormAbono id={`co${c.id}`} saldo={c.saldo} enviar={async (d) => (await api.post<Compra>(`/compras/${c.id}/abonos`, d)).data}
+              <FormAbono id={`co${c.id}`} saldo={c.saldo} conSoporte enviar={async (d, archivo) => {
+                const r = (await api.post<Compra>(`/compras/${c.id}/abonos`, d)).data
+                if (archivo) {
+                  // El abono ya quedó guardado: si falla el archivo se avisa, sin volver a registrar el abono
+                  const nuevo = Math.max(...r.abonos.map((a) => a.id))
+                  await subirSoporte(`/abonos-compra/${nuevo}/soporte`, archivo)
+                    .catch(() => toast.error('El abono quedó registrado, pero el soporte no se subió. Súbelo desde el abono.', { duration: 8000 }))
+                }
+                return r
+              }}
                 alGuardar={(f) => { refrescar(); setAbierto(null); toast.success(f.saldo > 0 ? `Abono registrado. Debemos ${fmtMoneda(f.saldo)}` : 'Abono registrado. ¡Compra pagada completa!', { duration: 5000 }) }} />
             )}
 
@@ -164,6 +174,7 @@ export default function ComprasPage() {
                       {a.metodo === 'nequi' ? <Smartphone size={14} className="text-fuchsia-600" /> : <Banknote size={14} className="text-emerald-600" />} {METODO[a.metodo]}
                     </span>
                     <span className="min-w-[80px] flex-1 truncate text-xs text-slate-500">{a.nota}{a.registrado_por && ` · ${a.registrado_por}`}</span>
+                    <Soporte url={`/abonos-compra/${a.id}/soporte`} tiene={a.soporte} alCambiar={refrescar} />
                     <button className="btn btn-sec btn-icon" title="Editar abono" aria-label="Editar abono" onClick={() => setEditando(a.id)}><Pencil size={14} /></button>
                     <button className="btn btn-sec btn-icon" title="Eliminar abono" aria-label="Eliminar abono" disabled={quitar.isPending}
                       onClick={() => confirm(`¿Eliminar el abono de ${fmtMoneda(a.monto)} (${METODO[a.metodo]}) a ${c.proveedor}?`) && quitar.mutate(a.id)}><Trash2 size={14} /></button>

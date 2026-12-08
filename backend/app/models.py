@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, time, timezone
 
-from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, Time
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, Time
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -146,6 +146,16 @@ class AbonoCompra(Base):
     fecha: Mapped[date] = mapped_column(Date)
     nota: Mapped[str] = mapped_column(String(200), default="")
     registrado_por: Mapped[str] = mapped_column(String(60), default="")
+    creado_en: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class SoporteCompra(Base):
+    """Comprobante (foto o PDF) de un abono a un proveedor. Va en la base para que entre en los respaldos."""
+
+    __tablename__ = "soportes_compra"
+    abono_id: Mapped[int] = mapped_column(ForeignKey("abonos_compra.id"), primary_key=True)
+    tipo: Mapped[str] = mapped_column(String(40))
+    datos: Mapped[bytes] = mapped_column(LargeBinary)
     creado_en: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 

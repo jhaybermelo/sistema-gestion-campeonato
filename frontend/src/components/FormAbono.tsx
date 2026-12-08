@@ -3,29 +3,32 @@ import { useMutation } from '@tanstack/react-query'
 import { Banknote, Smartphone } from 'lucide-react'
 import clsx from 'clsx'
 import { errorToast, fmtMoneda } from '../api/client'
+import { ACEPTA } from './Soporte'
 import type { Abono } from '../types'
 
 export const METODO: Record<Abono['metodo'], string> = { nequi: 'Nequi', efectivo: 'Efectivo' }
 export const hoy = () => new Date().toLocaleDateString('en-CA')
 
 /** Formulario de abono (valor, medio de pago, fecha, nota) que anticipa cuánto quedará por pagar. */
-export default function FormAbono({ id, saldo, enviar, alGuardar, inicial, cancelar }: {
+export default function FormAbono({ id, saldo, enviar, alGuardar, inicial, cancelar, conSoporte }: {
   id: number | string
   saldo: number  // lo máximo que se puede abonar (al editar, incluye el valor del propio abono)
   inicial?: Abono  // si viene, se está editando ese abono
   cancelar?: () => void
-  enviar: (d: { monto: number; metodo: Abono['metodo']; fecha: string; nota: string }) => Promise<{ saldo: number }>
+  conSoporte?: boolean  // permite adjuntar el comprobante al registrar
+  enviar: (d: { monto: number; metodo: Abono['metodo']; fecha: string; nota: string }, soporte: File | null) => Promise<{ saldo: number }>
   alGuardar: (r: { saldo: number }) => void
 }) {
   const [monto, setMonto] = useState(inicial ? String(inicial.monto) : '')
   const [metodo, setMetodo] = useState<Abono['metodo']>(inicial?.metodo ?? 'efectivo')
   const [fecha, setFecha] = useState(inicial?.fecha ?? hoy())
   const [nota, setNota] = useState(inicial?.nota ?? '')
+  const [soporte, setSoporte] = useState<File | null>(null)
   const valor = Number(monto) || 0
   const excede = valor > saldo
 
   const guardar = useMutation({
-    mutationFn: () => enviar({ monto: valor, metodo, fecha, nota }),
+    mutationFn: () => enviar({ monto: valor, metodo, fecha, nota }, soporte),
     onSuccess: alGuardar,
     onError: errorToast,
   })
@@ -57,6 +60,12 @@ export default function FormAbono({ id, saldo, enviar, alGuardar, inicial, cance
         <label className="lbl" htmlFor={`nota-${id}`}>Nota (opcional)</label>
         <input id={`nota-${id}`} className="input" maxLength={200} placeholder="Ej: lo pagó el delegado" value={nota} onChange={(ev) => setNota(ev.target.value)} />
       </div>
+      {conSoporte && (
+        <div>
+          <label className="lbl" htmlFor={`soporte-${id}`}>Soporte (opcional): foto o PDF del comprobante</label>
+          <input id={`soporte-${id}`} className="input" type="file" accept={ACEPTA} onChange={(ev) => setSoporte(ev.target.files?.[0] ?? null)} />
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className={clsx('text-sm font-semibold', excede ? 'text-red-600' : 'text-slate-700')} aria-live="polite">
           {excede

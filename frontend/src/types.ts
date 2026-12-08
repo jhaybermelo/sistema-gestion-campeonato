@@ -97,6 +97,7 @@ export interface Movimiento {
 }
 
 export interface Compra {
+  abonos: (Abono & { soporte: boolean })[]
   id: number
   proveedor: string
   fecha: string
@@ -107,7 +108,6 @@ export interface Compra {
   saldo: number
   estado: 'pendiente' | 'abono' | 'pagada'
   items: { producto: string; cantidad: number; precio: number; subtotal: number }[]
-  abonos: Abono[]
 }
 
 export interface Compras {
