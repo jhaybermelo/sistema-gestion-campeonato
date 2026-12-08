@@ -34,7 +34,7 @@ export default function TarjetasReportePage() {
     porJugador.set(f.jugador_id, g)
   }
   const jugadores = [...porJugador.values()]
-    .sort((a, b) => a.equipo.localeCompare(b.equipo) || (a.numero ?? 9999) - (b.numero ?? 9999) || a.nombre.localeCompare(b.nombre))
+    .sort((a, b) => a.equipo.localeCompare(b.equipo) || a.nombre.localeCompare(b.nombre))
     .map((g) => {
       const n = (t: string) => g.filas.filter((f) => f.tipo === t).length
       const debe = g.filas.filter((f) => !f.pagada).reduce((s, f) => s + f.valor, 0)
@@ -98,7 +98,7 @@ export default function TarjetasReportePage() {
             <tbody>
               {jugadores.map((j, i) => (
                 <tr key={i} className="break-inside-avoid">
-                  <td className={`${c} font-semibold`}>{j.numero != null && `#${j.numero} `}{j.nombre}</td>
+                  <td className={`${c} font-semibold`}>{j.nombre}</td>
                   <td className={`${c} uppercase`}>{j.equipo}{j.categoria && <span className="block text-[10px] normal-case text-slate-600">{j.categoria}</span>}</td>
                   <td className={`${c} text-center`}>{j.amarillas || ''}</td>
                   <td className={`${c} text-center`}>{j.azules || ''}</td>

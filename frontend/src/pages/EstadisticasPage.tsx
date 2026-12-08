@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../api/client'
 import { useCategorias } from '../api/hooks'
 import { useAuth } from '../auth'
-import { etq } from '../texto'
 import type { Estadisticas } from '../types'
 
 const prom = (n: number) => n.toFixed(2)
@@ -48,7 +47,7 @@ export default function EstadisticasPage() {
               {goleadores.map((r) => (
                 <tr key={r.jugador_id} className="border-t border-slate-100">
                   <td className="p-2 text-slate-400">{r.posicion}{r.empatado && <span title="Empatado en goles y partidos: comparten posición">=</span>}</td>
-                  <td className="p-2 font-medium">{etq(r.numero, r.nombre)}<div className="text-xs font-normal text-slate-500 sm:hidden">{r.equipo}</div></td>
+                  <td className="p-2 font-medium">{r.nombre}<div className="text-xs font-normal text-slate-500 sm:hidden">{r.equipo}</div></td>
                   <td className="hidden p-2 text-slate-500 sm:table-cell">{r.equipo}</td>
                   <td className="p-2 text-center text-base font-extrabold text-emerald-700">{r.goles}</td>
                   <td className="p-2 text-center">{r.pj}</td>
@@ -90,7 +89,7 @@ export default function EstadisticasPage() {
             <tbody>
               {tarjetas.map((r) => (
                 <tr key={r.jugador_id} className="border-t border-slate-100">
-                  <td className="p-2 font-medium">{etq(r.numero, r.nombre)}<div className="text-xs font-normal text-slate-500 sm:hidden">{r.equipo}</div></td>
+                  <td className="p-2 font-medium">{r.nombre}<div className="text-xs font-normal text-slate-500 sm:hidden">{r.equipo}</div></td>
                   <td className="hidden p-2 text-slate-500 sm:table-cell">{r.equipo}</td>
                   <td className="p-2 text-center">{r.amarillas || ''}</td>
                   <td className="p-2 text-center">{r.azules || ''}</td>
