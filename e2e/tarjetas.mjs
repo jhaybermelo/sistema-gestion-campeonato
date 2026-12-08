@@ -83,7 +83,7 @@ await ctx.close()
   await p.goto(BASE + '/partidos'); await p.waitForTimeout(800)
   const n = await p.locator('a[href="/tarjetas"]').count()
   await p.goto(BASE + '/tarjetas'); await p.waitForTimeout(800)
-  ok(n === 0 && new URL(p.url()).pathname !== '/tarjetas', 'el planillero no ve el menú Tarjetas y /tarjetas lo redirige')
+  ok(n === 0 && await p.getByRole('button', { name: /Marcar pagada|Pagar todas|Quitar pago/ }).count() === 0, 'el planillero no ve el menú Tarjetas y /tarjetas es solo de consulta')
   await c.close()
 }
 const TD = (await llamar('POST', '/auth/login', { usuario: 'del.hal', password: 'clave-del-hal-1' })).token

@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { api, errorToast, fmtFecha, fmtMoneda, fmtTiempo } from '../api/client'
 import { useCategorias } from '../api/hooks'
+import { useAuth } from '../auth'
 import { MOTIVO } from '../eventos'
 import type { TarjetaFila } from '../types'
 
@@ -13,17 +14,18 @@ type Estado = 'pendientes' | 'pagadas' | 'todas'
 
 interface Grupo { jugadorId: number; numero: number | null; nombre: string; equipo: string; categoria: string | null; filas: TarjetaFila[] }
 
-/** Solo administradores: jugadores con tarjetas amarillas, azules y rojas, y su pago. */
+/** Jugadores con tarjetas amarillas, azules y rojas. El administrador registra los pagos; los demás (con o sin usuario) solo consultan. */
 export default function TarjetasPage() {
   const qc = useQueryClient()
+  const { esAdmin } = useAuth()
   const { data: categorias = [] } = useCategorias()
   const [cat, setCat] = useState('')
   const [estado, setEstado] = useState<Estado>('pendientes')
   const [q, setQ] = useState('')
 
   const { data: filas = [], isLoading } = useQuery({
-    queryKey: ['tarjetas', cat, estado],
-    queryFn: async () => (await api.get<TarjetaFila[]>('/tarjetas', { params: { estado, ...(cat ? { categoria_id: cat } : {}) } })).data,
+    queryKey: ['tarjetas', cat, estado, esAdmin],
+    queryFn: async () => (await api.get<TarjetaFila[]>(esAdmin ? '/tarjetas' : '/publico/tarjetas', { params: { estado, ...(cat ? { categoria_id: cat } : {}) } })).data,
   })
   const marcar = useMutation({
     mutationFn: async (v: { ids: number[]; pagada: boolean }) => (await api.post('/tarjetas/marcar', v)).data,
@@ -55,7 +57,7 @@ export default function TarjetasPage() {
         <h2 className="text-xl font-bold">Tarjetas</h2>
         <p className="text-sm text-slate-500">
           Jugadores con tarjetas amarillas, azules y rojas. Mientras una tarjeta no esté pagada, el jugador no puede jugar su siguiente partido.
-          El valor de cada tarjeta se define en <b>Ajustes</b>.
+          {esAdmin && <> El valor de cada tarjeta se define en <b>Ajustes</b>.</>}
         </p>
       </div>
 
@@ -79,14 +81,16 @@ export default function TarjetasPage() {
           <label className="lbl">Buscar jugador o equipo</label>
           <div className="relative">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input className="input !pl-9" placeholder="Nombre, número o equipo" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="input !pl-9" placeholder={esAdmin ? 'Nombre, número o equipo' : 'Nombre o equipo'} value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 text-center">
+      <div className={clsx('grid gap-3 text-center', esAdmin ? 'grid-cols-3' : 'grid-cols-1')}>
+        {esAdmin && <>
         <div className="card !p-3"><div className="text-xs text-slate-500">Por cobrar</div><div className="text-lg font-extrabold text-red-600 sm:text-2xl">{fmtMoneda(pendiente)}</div></div>
         <div className="card !p-3"><div className="text-xs text-slate-500">Cobrado</div><div className="text-lg font-extrabold text-emerald-700 sm:text-2xl">{fmtMoneda(pagado)}</div></div>
+        </>}
         <div className="card !p-3"><div className="text-xs text-slate-500">Jugadores bloqueados</div><div className="text-lg font-extrabold sm:text-2xl">{bloqueados}</div></div>
       </div>
 
@@ -97,7 +101,7 @@ export default function TarjetasPage() {
         </div>
       )}
 
-      {lista.length > 0 && (
+      {esAdmin && lista.length > 0 && (
         <Link to={`/tarjetas/reporte?estado=${estado}${cat ? `&cat=${cat}` : ''}${buscar ? `&q=${encodeURIComponent(q.trim())}` : ''}`} target="_blank" className="btn btn-sec w-fit">
           <FileText size={16} /> Reporte (PDF / JSON)
         </Link>
@@ -120,9 +124,9 @@ export default function TarjetasPage() {
                   {az > 0 && <span className="rounded bg-blue-500 px-2 py-0.5 text-xs font-bold text-white">🟦 {az}</span>}
                   {ro > 0 && <span className="rounded bg-red-600 px-2 py-0.5 text-xs font-bold text-white">🟥 {ro}</span>}
                   {pend.length > 0
-                    ? <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">No puede jugar · debe {fmtMoneda(pend.reduce((s, f) => s + f.valor, 0))}</span>
+                    ? <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">No puede jugar{esAdmin && ` · debe ${fmtMoneda(pend.reduce((s, f) => s + f.valor, 0))}`}</span>
                     : <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">Al día</span>}
-                  {pend.length > 1 && (
+                  {esAdmin && pend.length > 1 && (
                     <button className="btn btn-pri !py-2" disabled={marcar.isPending} onClick={() => marcar.mutate({ ids: pend.map((f) => f.id), pagada: true })}>
                       <Check size={16} /> Pagar todas
                     </button>
@@ -138,13 +142,13 @@ export default function TarjetasPage() {
                       {f.motivo && <span className="ml-1 text-xs text-slate-500">({MOTIVO[f.motivo]})</span>}
                       <span className="text-slate-400"> · vs {f.rival} · {f.periodo}T {fmtTiempo(f.segundo)}</span>
                     </span>
-                    <span className="w-24 text-right font-semibold">{f.valor > 0 ? fmtMoneda(f.valor) : 'Sin costo'}</span>
-                    {f.valor === 0 ? <span className="w-28 text-center text-xs text-slate-400">—</span> : f.pagada ? (
+                    {esAdmin && <span className="w-24 text-right font-semibold">{f.valor > 0 ? fmtMoneda(f.valor) : 'Sin costo'}</span>}
+                    {(esAdmin ? f.valor === 0 : f.sin_costo) ? <span className="w-28 text-center text-xs text-slate-400">—</span> : f.pagada ? (
                       <span className="w-28 text-center text-xs text-emerald-700" title={f.pagada_por ? `Marcada por ${f.pagada_por}` : ''}>
                         Pagada{f.pagada_en && ` · ${fmtFecha(f.pagada_en.slice(0, 10))}`}
                       </span>
                     ) : <span className="w-28 text-center text-xs font-bold text-red-600">Pendiente</span>}
-                    {f.valor > 0 && (
+                    {esAdmin && f.valor > 0 && (
                       <button
                         className={clsx('btn !py-2', f.pagada ? 'btn-sec' : 'btn-pri')} disabled={marcar.isPending}
                         onClick={() => marcar.mutate({ ids: [f.id], pagada: !f.pagada })}

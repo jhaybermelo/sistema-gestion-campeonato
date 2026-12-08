@@ -8,7 +8,7 @@ import type { Estadisticas } from '../types'
 const prom = (n: number) => n.toFixed(2)
 
 export default function EstadisticasPage() {
-  const { esDelegado } = useAuth()
+  const { esDelegado, user } = useAuth()
   const [cat, setCat] = useState('')
   const { data: categorias = [] } = useCategorias()
   // Un delegado siempre ve una categoría concreta: mezclar categorías no tiene sentido en un ranking.
@@ -18,7 +18,7 @@ export default function EstadisticasPage() {
 
   const { data } = useQuery({
     queryKey: ['estadisticas', cat],
-    queryFn: async () => (await api.get<Estadisticas>('/estadisticas', { params: cat ? { categoria_id: cat } : {} })).data,
+    queryFn: async () => (await api.get<Estadisticas>(user ? '/estadisticas' : '/publico/estadisticas', { params: cat ? { categoria_id: cat } : {} })).data,
     enabled: !esDelegado || !!cat,
   })
   const goleadores = data?.goleadores ?? []

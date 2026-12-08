@@ -227,6 +227,7 @@ export interface JugadorPlanilla {
 }
 
 export interface TarjetaFila {
+  sin_costo?: boolean // solo en la consulta pública, que no trae el valor
   id: number
   tipo: 'amarilla' | 'azul' | 'roja'
   motivo: 'quinta_falta' | 'doble_amarilla' | null

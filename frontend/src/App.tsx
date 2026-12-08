@@ -4,7 +4,7 @@ import { api } from './api/client'
 import { useAuth } from './auth'
 import type { Config } from './types'
 import Encabezado from './components/Menu'
-import LoginPage from './pages/LoginPage'
+import Publico from './components/Publico'
 import MiEquipoPage from './pages/MiEquipoPage'
 import PartidosPage from './pages/PartidosPage'
 import DerroteroPage from './pages/DerroteroPage'
@@ -61,7 +61,7 @@ function SoloAdmin({ children }: { children: React.ReactNode }) {
 export default function App() {
   const { user } = useAuth()
   if (user === undefined) return <div className="p-8 text-center text-slate-500">Cargando…</div>
-  if (user === null) return <LoginPage />
+  if (user === null) return <Publico />
   return (
     <Routes>
       <Route path="/partidos/:id/acta" element={<ActaPage />} />
@@ -79,7 +79,7 @@ export default function App() {
         <Route path="/cuenta" element={<CuentaPage />} />
         <Route path="/categorias" element={<SoloAdmin><CategoriasPage /></SoloAdmin>} />
         <Route path="/equipos" element={<EquiposPage />} />
-        <Route path="/tarjetas" element={<SoloAdmin><TarjetasPage /></SoloAdmin>} />
+        <Route path="/tarjetas" element={<TarjetasPage />} />
         <Route path="/inscripciones" element={<SoloFinanzas><InscripcionesPage /></SoloFinanzas>} />
         <Route path="/puntos-venta" element={<SoloFinanzas><PuntosVentaPage /></SoloFinanzas>} />
         <Route path="/compras" element={<SoloFinanzas><ComprasPage /></SoloFinanzas>} />

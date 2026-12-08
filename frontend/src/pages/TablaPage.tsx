@@ -83,7 +83,7 @@ function Sorteo({ filas }: { filas: FilaTabla[] }) {
 }
 
 export default function TablaPage() {
-  const { esDelegado, esAdmin } = useAuth()
+  const { esDelegado, esAdmin, user } = useAuth()
   const [cat, setCat] = useState('')
   const { data: categorias = [] } = useCategorias()
   // Un delegado ve una categoría concreta (la tabla mezclando categorías no tiene sentido).
@@ -92,7 +92,7 @@ export default function TablaPage() {
   }, [esDelegado, cat, categorias])
   const { data = [] } = useQuery({
     queryKey: ['tabla', cat],
-    queryFn: async () => (await api.get<FilaTabla[]>('/tabla', { params: cat ? { categoria_id: cat } : {} })).data,
+    queryFn: async () => (await api.get<FilaTabla[]>(user ? '/tabla' : '/publico/tabla', { params: cat ? { categoria_id: cat } : {} })).data,
     enabled: !esDelegado || !!cat,
   })
 
