@@ -47,6 +47,7 @@ export default function CajaReportePage() {
           <tr className="font-extrabold"><td className={c}>Disponible (lo que va quedando)</td><td className={`${c} text-right`}>{fmtMoneda(r.disponible)}</td></tr>
           <tr><td className={c}>En efectivo</td><td className={`${c} text-right`}>{fmtMoneda(r.por_metodo.efectivo.disponible)}</td></tr>
           <tr><td className={c}>En Nequi</td><td className={`${c} text-right`}>{fmtMoneda(r.por_metodo.nequi.disponible)}</td></tr>
+          {r.debemos_proveedores > 0 && <tr><td className={c}>Debemos a proveedores (aún no se ha restado)</td><td className={`${c} text-right`}>{fmtMoneda(r.debemos_proveedores)}</td></tr>}
           {r.fiados_por_cobrar > 0 && <tr><td className={c}>Fiados por cobrar (aún no cuentan)</td><td className={`${c} text-right`}>{fmtMoneda(r.fiados_por_cobrar)}</td></tr>}
         </tbody>
       </table>
@@ -66,7 +67,7 @@ export default function CajaReportePage() {
                 const pendiente = m.tipo === 'fiado' && !m.pagado
                 const venta = m.tipo === 'venta' || m.cobro
                 return (
-                  <tr key={`${m.id}-${m.cobro}`}>
+                  <tr key={`${m.id}-${m.cobro}-${m.compra}`}>
                     <td className={c}>
                       {m.cobro ? 'Cobro de fiado' : m.tipo === 'fiado' ? 'Fiado' : ''}{m.tipo === 'fiado' ? ' · ' : ''}{m.concepto}{m.cantidad > 1 && m.valor_unitario > 0 && ` (${m.cantidad} × ${fmtMoneda(m.valor_unitario)})`}
                       {m.tipo === 'fiado' && <span className="block text-[10px] text-slate-600">a nombre de {m.persona}{m.cobro ? `, fiado del ${fmtFecha(m.fecha)}` : pendiente ? ' · por cobrar' : ' · pagado'}</span>}
@@ -92,6 +93,21 @@ export default function CajaReportePage() {
         </table>
       ) : (
         <p className="py-6 text-center text-slate-500">No hay movimientos en este período.</p>
+      )}
+
+      {data.deudas.length > 0 && (
+        <>
+          <h2 className="mb-1 mt-4 text-sm font-extrabold uppercase">Deudas con proveedores</h2>
+          <table className="w-full break-inside-avoid border-collapse border-2 border-black text-xs sm:text-sm">
+            <thead><tr className="font-extrabold uppercase"><th className={`${c} text-left`}>Proveedor</th><th className={c}>Compra</th><th className={c}>Total</th><th className={c}>Abonado</th><th className={c}>Debemos</th></tr></thead>
+            <tbody>
+              {data.deudas.map((d) => (
+                <tr key={d.id}><td className={`${c} font-semibold`}>{d.proveedor}</td><td className={`${c} text-center`}>{fmtFecha(d.fecha)}</td><td className={`${c} text-right`}>{fmtMoneda(d.total)}</td><td className={`${c} text-right`}>{fmtMoneda(d.abonado)}</td><td className={`${c} text-right font-bold`}>{fmtMoneda(d.saldo)}</td></tr>
+              ))}
+            </tbody>
+            <tfoot><tr className="font-extrabold"><td className={c} colSpan={4}>Total que debemos</td><td className={`${c} text-right`}>{fmtMoneda(r.debemos_proveedores)}</td></tr></tfoot>
+          </table>
+        </>
       )}
 
       {pendientes.length > 0 && (

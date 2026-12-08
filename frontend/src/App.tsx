@@ -10,6 +10,7 @@ import PartidosPage from './pages/PartidosPage'
 import DerroteroPage from './pages/DerroteroPage'
 import DerroteroReportePage from './pages/DerroteroReportePage'
 import TarjetasReportePage from './pages/TarjetasReportePage'
+import ComprasPage from './pages/ComprasPage'
 import CajaReportePage from './pages/CajaReportePage'
 import ProgramacionReportePage from './pages/ProgramacionReportePage'
 import PartidoLivePage from './pages/PartidoLivePage'
@@ -81,6 +82,7 @@ export default function App() {
         <Route path="/tarjetas" element={<SoloAdmin><TarjetasPage /></SoloAdmin>} />
         <Route path="/inscripciones" element={<SoloFinanzas><InscripcionesPage /></SoloFinanzas>} />
         <Route path="/puntos-venta" element={<SoloFinanzas><PuntosVentaPage /></SoloFinanzas>} />
+        <Route path="/compras" element={<SoloFinanzas><ComprasPage /></SoloFinanzas>} />
         <Route path="/caja" element={<SoloFinanzas><CajaPage /></SoloFinanzas>} />
         <Route path="/usuarios" element={<SoloAdmin><UsuariosPage /></SoloAdmin>} />
         <Route path="/config" element={<SoloAdmin><ConfigPage /></SoloAdmin>} />

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.deps import finanzas
 from app.models import Abono, AbonoPunto, Movimiento, PuntoVenta, Usuario
+from app.routers.compras import compras
 from app.schemas import AbonoIn, MovimientoIn, PagoFiadoIn, PuntoVentaIn
 
 router = APIRouter(tags=["finanzas"], dependencies=[Depends(finanzas)])
@@ -149,7 +150,16 @@ def _mov(m: Movimiento, cobro: bool = False) -> dict:
         "id": m.id, "fecha": m.fecha.isoformat(), "tipo": m.tipo, "concepto": m.concepto, "persona": m.persona,
         "cantidad": m.cantidad, "valor_unitario": m.valor_unitario, "monto": m.monto, "metodo": m.metodo, "pagado": m.pagado,
         "fecha_pago": m.fecha_pago.isoformat() if m.fecha_pago else None,
-        "cobro": cobro, "registrado_por": m.registrado_por,
+        "cobro": cobro, "compra": False, "registrado_por": m.registrado_por,
+    }
+
+
+def _pago_compra(c: dict, a: dict) -> dict:
+    """Un abono a un proveedor, visto como gasto de la caja (se edita desde Compras, no desde la caja)."""
+    return {
+        "id": a["id"], "fecha": a["fecha"], "tipo": "gasto", "concepto": f"Abono a {c['proveedor']}", "persona": "",
+        "cantidad": 1, "valor_unitario": 0, "monto": a["monto"], "metodo": a["metodo"], "pagado": False,
+        "fecha_pago": None, "cobro": False, "compra": True, "registrado_por": a["registrado_por"],
     }
 
 
@@ -173,6 +183,12 @@ async def caja(db: AsyncSession = Depends(get_db)):
             (ventas_d if e[1] == "venta" else gastos_d)[e[0]] = (ventas_d if e[1] == "venta" else gastos_d).get(e[0], 0) + m.monto
         if m.tipo == "fiado" and m.pagado and m.fecha_pago and m.fecha_pago != m.fecha:
             por_dia.setdefault(m.fecha_pago, []).append(_mov(m, cobro=True))  # aparece también el día que se cobró
+    provee = await compras(db)
+    pagos = sorted((_pago_compra(c, a) for c in provee for a in c["abonos"]), key=lambda p: (p["fecha"], p["id"]))
+    for pago in pagos:
+        f = date.fromisoformat(pago["fecha"])
+        por_dia.setdefault(f, []).append(pago)
+        gastos_d[f] = gastos_d.get(f, 0) + pago["monto"]
     dias, acumulado = [], 0
     for f in sorted(set(por_dia) | set(ventas_d) | set(gastos_d)):
         v, g = ventas_d.get(f, 0), gastos_d.get(f, 0)
@@ -191,17 +207,19 @@ async def caja(db: AsyncSession = Depends(get_db)):
         i = sum(a.monto for a in inscr if a.metodo == metodo)
         p = sum(a.monto for a in puntos if a.metodo == metodo)
         v = sum(m.monto for m in movs if (e := _entra(m)) and e[1] == "venta" and m.metodo == metodo)
-        g = sum(m.monto for m in movs if m.tipo == "gasto" and m.metodo == metodo)
+        g = sum(m.monto for m in movs if m.tipo == "gasto" and m.metodo == metodo) + sum(p["monto"] for p in pagos if p["metodo"] == metodo)
         return {"ingresos": i + p + v, "gastos": g, "disponible": i + p + v - g}
 
     ing_i, ing_p = sum(a.monto for a in inscr), sum(a.monto for a in puntos)
     return {
         "dias": dias,
         "ventas": ventas, "gastos": gastos,
+        "deudas": [{k: c[k] for k in ("id", "proveedor", "fecha", "total", "abonado", "saldo")} for c in provee if c["saldo"] > 0],
         "fiados": [_mov(m) for m in sorted(fiados, key=lambda m: (m.pagado, m.fecha, m.id))],
         "resumen": {
             "inscripciones": ing_i, "puntos_venta": ing_p, "ventas": ventas, "gastos": gastos,
             "fiados_por_cobrar": por_cobrar,
+            "debemos_proveedores": sum(c["saldo"] for c in provee),
             "disponible": ing_i + ing_p + ventas - gastos,
             "por_metodo": {m: por(m) for m in METODOS},
         },

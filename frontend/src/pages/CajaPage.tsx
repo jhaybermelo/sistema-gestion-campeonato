@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Banknote, Check, FileText, Smartphone, Trash2, Undo2 } from 'lucide-react'
+import { Banknote, Check, FileText, Smartphone, Trash2, Truck, Undo2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { api, errorToast, fmtMoneda } from '../api/client'
@@ -84,6 +84,9 @@ export default function CajaPage() {
           </div>
           {r.fiados_por_cobrar > 0 && (
             <p className="text-center text-sm text-amber-700">Fiados por cobrar: <b>{fmtMoneda(r.fiados_por_cobrar)}</b> (aún no cuentan en la caja)</p>
+          )}
+          {r.debemos_proveedores > 0 && (
+            <p className="text-center text-sm text-red-600">Debemos a proveedores: <b>{fmtMoneda(r.debemos_proveedores)}</b> · <Link to="/compras" className="underline">ver compras</Link></p>
           )}
           <p className="text-center text-[11px] text-slate-400">Inscripciones + puntos de venta + ventas − gastos, según lo registrado.</p>
         </div>
@@ -191,12 +194,14 @@ export default function CajaPage() {
             </div>
             <div className="divide-y divide-slate-100">
               {d.movimientos.map((m) => (
-                <div key={`${m.id}-${m.cobro}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+                <div key={`${m.id}-${m.cobro}-${m.compra}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
                   <span className={clsx('w-16 rounded px-2 py-0.5 text-center text-xs font-bold', m.cobro ? color.venta : color[m.tipo])}>{m.cobro ? 'Cobro' : etiqueta[m.tipo]}</span>
                   <span className="min-w-[120px] flex-1">{m.concepto}{m.cantidad > 1 && m.valor_unitario > 0 && <span className="block text-xs text-slate-500">{m.cantidad} × {fmtMoneda(m.valor_unitario)}</span>}{m.tipo === 'fiado' && <span className="block text-xs text-slate-500">{m.cobro ? `Fiado de ${m.persona}, del ${fechaLarga(m.fecha)}` : `a nombre de ${m.persona} · ${m.pagado ? 'pagado' : 'por cobrar'}`}</span>}</span>
                   {(m.tipo !== 'fiado' || m.pagado) && <span className="inline-flex items-center gap-1 text-xs text-slate-500">{m.metodo === 'nequi' ? <Smartphone size={13} /> : <Banknote size={13} />} {METODO[m.metodo]}</span>}
                   <span className={clsx('w-28 text-right font-semibold', m.tipo === 'gasto' && 'text-red-600', m.tipo === 'fiado' && !m.pagado && 'text-amber-700')}>{m.tipo === 'gasto' && '− '}{fmtMoneda(m.monto)}</span>
-                  {!m.cobro ? (
+                  {m.compra ? (
+                    <Link to="/compras" className="btn btn-sec btn-icon" title="Editar en Compras" aria-label="Editar en Compras"><Truck size={14} /></Link>
+                  ) : !m.cobro ? (
                     <button className="btn btn-sec btn-icon" title="Eliminar" aria-label={`Eliminar ${m.concepto}`} disabled={quitar.isPending}
                       onClick={() => confirm(`¿Eliminar ${m.tipo === 'gasto' ? 'el gasto' : m.tipo === 'fiado' ? 'el fiado' : 'la venta'} «${m.concepto}» de ${fmtMoneda(m.monto)}?`) && quitar.mutate(m.id)}><Trash2 size={14} /></button>
                   ) : <span className="w-9" />}

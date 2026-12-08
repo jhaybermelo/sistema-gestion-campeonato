@@ -92,7 +92,29 @@ export interface Movimiento {
   pagado: boolean
   fecha_pago: string | null
   cobro: boolean
+  compra: boolean
   registrado_por: string
+}
+
+export interface Compra {
+  id: number
+  proveedor: string
+  fecha: string
+  nota: string
+  registrado_por: string
+  total: number
+  abonado: number
+  saldo: number
+  estado: 'pendiente' | 'abono' | 'pagada'
+  items: { producto: string; cantidad: number; precio: number; subtotal: number }[]
+  abonos: Abono[]
+}
+
+export interface Compras {
+  compras: Compra[]
+  total_compras: number
+  total_abonado: number
+  total_saldo: number
 }
 
 export interface DiaCaja {
@@ -107,6 +129,7 @@ export interface DiaCaja {
 export interface Caja {
   dias: DiaCaja[]
   fiados: Movimiento[]
+  deudas: Pick<Compra, 'id' | 'proveedor' | 'fecha' | 'total' | 'abonado' | 'saldo'>[]
   ventas: number
   gastos: number
   resumen: {
@@ -115,6 +138,7 @@ export interface Caja {
     ventas: number
     gastos: number
     fiados_por_cobrar: number
+    debemos_proveedores: number
     disponible: number
     por_metodo: Record<'nequi' | 'efectivo', { ingresos: number; gastos: number; disponible: number }>
   }

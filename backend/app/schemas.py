@@ -125,6 +125,19 @@ class PuntoVentaIn(In):
     activo: bool = True
 
 
+class CompraItemIn(In):
+    producto: str = Field(min_length=1, max_length=100)
+    cantidad: int = Field(ge=1, le=100_000)
+    precio: int = Field(gt=0, le=100_000_000)
+
+
+class CompraIn(In):
+    proveedor: str = Field(min_length=1, max_length=100)
+    fecha: date | None = None  # por defecto, hoy
+    nota: str = Field("", max_length=200)
+    items: list[CompraItemIn] = Field(min_length=1, max_length=60)
+
+
 class MovimientoIn(In):
     fecha: date | None = None  # por defecto, hoy
     tipo: Literal["venta", "gasto", "fiado"]

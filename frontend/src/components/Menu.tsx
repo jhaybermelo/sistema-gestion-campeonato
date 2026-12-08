@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { NavLink, useLocation } from 'react-router-dom'
 import {
   BarChart3, CalendarDays, ChevronDown, CreditCard, LayoutDashboard, Layers, ListOrdered, LogOut, Menu as MenuIcon,
-  Receipt, Settings, Shield, Store, Trophy, UserCircle, Users, Wallet, X,
+  Receipt, Settings, Shield, Store, Trophy, Truck, UserCircle, Users, Wallet, X,
 } from 'lucide-react'
 import clsx from 'clsx'
 import type { Usuario } from '../auth'
@@ -36,6 +36,7 @@ const MENU: Entrada[] = [
   {
     label: 'Finanzas', icon: Wallet, items: [
       { to: '/caja', label: 'Caja diaria', icon: Receipt, roles: DINERO },
+      { to: '/compras', label: 'Compras', icon: Truck, roles: DINERO },
       { to: '/inscripciones', label: 'Inscripciones', icon: Wallet, roles: DINERO },
       { to: '/puntos-venta', label: 'Puntos de venta', icon: Store, roles: DINERO },
     ],

@@ -116,6 +116,39 @@ class AbonoPunto(Base):
     creado_en: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class Compra(Base):
+    """Compra a un proveedor (mercancía para vender)."""
+
+    __tablename__ = "compras"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    proveedor: Mapped[str] = mapped_column(String(100))
+    fecha: Mapped[date] = mapped_column(Date)
+    nota: Mapped[str] = mapped_column(String(200), default="")
+    registrado_por: Mapped[str] = mapped_column(String(60), default="")
+    creado_en: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class CompraItem(Base):
+    __tablename__ = "compra_items"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    compra_id: Mapped[int] = mapped_column(ForeignKey("compras.id"), index=True)
+    producto: Mapped[str] = mapped_column(String(100))
+    cantidad: Mapped[int] = mapped_column(Integer)
+    precio: Mapped[int] = mapped_column(Integer)  # precio por unidad (paca)
+
+
+class AbonoCompra(Base):
+    __tablename__ = "abonos_compra"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    compra_id: Mapped[int] = mapped_column(ForeignKey("compras.id"), index=True)
+    monto: Mapped[int] = mapped_column(Integer)
+    metodo: Mapped[str] = mapped_column(String(10))  # nequi | efectivo
+    fecha: Mapped[date] = mapped_column(Date)
+    nota: Mapped[str] = mapped_column(String(200), default="")
+    registrado_por: Mapped[str] = mapped_column(String(60), default="")
+    creado_en: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 class Movimiento(Base):
     """Caja diaria: ventas y gastos de cada día."""
 
