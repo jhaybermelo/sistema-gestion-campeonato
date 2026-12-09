@@ -1,20 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api/client'
 import { useCategorias } from '../api/hooks'
 import { useAuth } from '../auth'
 import type { Estadisticas } from '../types'
+import { useFiltroUrl } from '../filtroUrl'
+import Compartir from '../components/Compartir'
+import { Link } from 'react-router-dom'
+import { FileText } from 'lucide-react'
 
 const prom = (n: number) => n.toFixed(2)
 
 export default function EstadisticasPage() {
-  const { esDelegado, user } = useAuth()
-  const [cat, setCat] = useState('')
+  const { esDelegado, esAdmin, user } = useAuth()
+  const [cat, setCat] = useFiltroUrl('cat')
   const { data: categorias = [] } = useCategorias()
   // Un delegado siempre ve una categoría concreta: mezclar categorías no tiene sentido en un ranking.
   useEffect(() => {
-    if (esDelegado && !cat && categorias.length) setCat(String(categorias[0].id))
-  }, [esDelegado, cat, categorias])
+    if (esDelegado && categorias.length && !categorias.some((c) => String(c.id) === cat)) setCat(String(categorias[0].id))
+  }, [esDelegado, cat, categorias, setCat])
 
   const { data } = useQuery({
     queryKey: ['estadisticas', cat],
@@ -28,10 +32,14 @@ export default function EstadisticasPage() {
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
       <select className="input !w-auto" value={cat} onChange={(e) => setCat(e.target.value)}>
         {!esDelegado && <option value="">Todas las categorías</option>}
         {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
       </select>
+      {esAdmin && <Link to={`/estadisticas/reporte${cat ? `?cat=${cat}` : ''}`} target="_blank" className="btn btn-sec"><FileText size={16} /> Reporte PDF</Link>}
+        <Compartir />
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="card">

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, FileText, Search, Undo2 } from 'lucide-react'
@@ -9,6 +8,8 @@ import { useCategorias } from '../api/hooks'
 import { useAuth } from '../auth'
 import { MOTIVO } from '../eventos'
 import type { TarjetaFila } from '../types'
+import { useFiltroUrl } from '../filtroUrl'
+import Compartir from '../components/Compartir'
 
 type Estado = 'pendientes' | 'pagadas' | 'todas'
 
@@ -19,9 +20,9 @@ export default function TarjetasPage() {
   const qc = useQueryClient()
   const { esAdmin } = useAuth()
   const { data: categorias = [] } = useCategorias()
-  const [cat, setCat] = useState('')
-  const [estado, setEstado] = useState<Estado>('pendientes')
-  const [q, setQ] = useState('')
+  const [cat, setCat] = useFiltroUrl('cat')
+  const [estado, setEstado] = useFiltroUrl('estado', 'pendientes') as [Estado, (v: string) => void]
+  const [q, setQ] = useFiltroUrl('q')
 
   const { data: filas = [], isLoading } = useQuery({
     queryKey: ['tarjetas', cat, estado, esAdmin],
@@ -54,7 +55,7 @@ export default function TarjetasPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-xl font-bold">Tarjetas</h2>
+        <div className="flex items-center justify-between gap-2"><h2 className="text-xl font-bold">Tarjetas</h2><Compartir /></div>
         <p className="text-sm text-slate-500">
           Jugadores con tarjetas amarillas, azules y rojas. Mientras una tarjeta no esté pagada, el jugador no puede jugar su siguiente partido.
           {esAdmin && <> El valor de cada tarjeta se define en <b>Ajustes</b>.</>}
@@ -71,7 +72,7 @@ export default function TarjetasPage() {
         </div>
         <div>
           <label className="lbl">Estado</label>
-          <select className="input" value={estado} onChange={(e) => setEstado(e.target.value as Estado)}>
+          <select className="input" value={estado} onChange={(e) => setEstado(e.target.value)}>
             <option value="pendientes">Pendientes de pago</option>
             <option value="pagadas">Pagadas</option>
             <option value="todas">Todas</option>

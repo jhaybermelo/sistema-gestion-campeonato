@@ -48,7 +48,7 @@ const errores = []
   await page.goto(BASE + '/partidos')
   await page.getByText('Delegado Uno').first().waitFor()
   const menu = await page.locator('header nav a').evaluateAll((els) => els.map((e) => e.getAttribute('href')))
-  ok(JSON.stringify(menu) === JSON.stringify(['/mi-equipo', '/partidos', '/derrotero', '/tabla', '/estadisticas', '/equipos']), `menú del delegado: ${menu.join(', ')} (sin Categorías, Usuarios ni Ajustes)`)
+  ok(JSON.stringify(menu) === JSON.stringify(['/mi-equipo', '/partidos', '/derrotero', '/tabla', '/estadisticas', '/tarjetas', '/equipos']), `menú del delegado: ${menu.join(', ')} (sin Categorías, Usuarios ni Ajustes)`)
   ok((await page.getByText('Nuevo partido').count()) === 0, 'no ve "Nuevo partido"')
   ok((await page.getByText('Cachorros').count()) === 0, 'no ve los partidos/equipos de otra categoría (Sub15)')
 

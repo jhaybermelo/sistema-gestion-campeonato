@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, Route, Routes } from 'react-router-dom'
+import { Link, NavLink, Outlet, Route, Routes, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { LogIn } from 'lucide-react'
 import clsx from 'clsx'
@@ -11,6 +11,7 @@ import TarjetasPage from '../pages/TarjetasPage'
 const ENLACES = [['/tabla', 'Tabla'], ['/estadisticas', 'Goleadores'], ['/tarjetas', 'Tarjetas']] as const
 
 function Marco() {
+  const cat = useSearchParams()[0].get('cat')
   const { data: cfg } = useQuery({ queryKey: ['publico-config'], queryFn: async () => (await api.get<{ nombre: string }>('/publico/config')).data })
   return (
     <div className="min-h-screen">
@@ -23,7 +24,7 @@ function Marco() {
         </div>
         <nav aria-label="Consultas" className="mx-auto flex max-w-6xl gap-1 px-3 pb-2">
           {ENLACES.map(([to, texto]) => (
-            <NavLink key={to} to={to} className={({ isActive }) => clsx('flex min-h-10 flex-1 items-center justify-center rounded-lg px-3 text-sm font-medium sm:flex-none', isActive ? 'bg-emerald-500 text-slate-900' : 'text-slate-300 hover:bg-slate-800')}>
+            <NavLink key={to} to={cat ? `${to}?cat=${encodeURIComponent(cat)}` : to} className={({ isActive }) => clsx('flex min-h-10 flex-1 items-center justify-center rounded-lg px-3 text-sm font-medium sm:flex-none', isActive ? 'bg-emerald-500 text-slate-900' : 'text-slate-300 hover:bg-slate-800')}>
               {texto}
             </NavLink>
           ))}

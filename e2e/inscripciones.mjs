@@ -69,7 +69,7 @@ ok(/Pagada/.test(t) && /Efectivo/.test(t) && !/Queda por pagar/.test(t), 'al com
 // 5) Totales por medio de pago y filtros
 await llamar('POST', `/equipos/${beta.id}/abonos`, { monto: 50000, metodo: 'efectivo' }, T)
 await p.goto(BASE + '/inscripciones')
-await p.getByText('Recaudado').waitFor()
+await tarj('Beta').first().waitFor()
 const r = (await p.locator('main').innerText()).replace(/\s+/g, ' ')
 ok(/Recaudado \$300\.000 Nequi \$100\.000 · Efectivo \$200\.000/.test(r), 'totales: recaudado y desglose Nequi / efectivo (' + r.match(/Recaudado.{0,60}/)?.[0] + ')')
 ok(/Por cobrar \$200\.000/.test(r), 'por cobrar $200.000')

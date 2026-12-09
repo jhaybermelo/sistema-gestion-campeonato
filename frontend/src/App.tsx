@@ -10,6 +10,8 @@ import PartidosPage from './pages/PartidosPage'
 import DerroteroPage from './pages/DerroteroPage'
 import DerroteroReportePage from './pages/DerroteroReportePage'
 import TarjetasReportePage from './pages/TarjetasReportePage'
+import TablaReportePage from './pages/TablaReportePage'
+import GoleadoresReportePage from './pages/GoleadoresReportePage'
 import ComprasPage from './pages/ComprasPage'
 import CajaReportePage from './pages/CajaReportePage'
 import ProgramacionReportePage from './pages/ProgramacionReportePage'
@@ -68,6 +70,8 @@ export default function App() {
       <Route path="/derrotero/:cat/reporte" element={<DerroteroReportePage />} />
       <Route path="/programacion/reporte" element={<ProgramacionReportePage />} />
       <Route path="/caja/reporte" element={<SoloFinanzas><CajaReportePage /></SoloFinanzas>} />
+      <Route path="/tabla/reporte" element={<SoloAdmin><TablaReportePage /></SoloAdmin>} />
+      <Route path="/estadisticas/reporte" element={<SoloAdmin><GoleadoresReportePage /></SoloAdmin>} />
       <Route path="/tarjetas/reporte" element={<SoloAdmin><TarjetasReportePage /></SoloAdmin>} />
       <Route element={<Layout />}>
         <Route path="/mi-equipo" element={<MiEquipoPage />} />

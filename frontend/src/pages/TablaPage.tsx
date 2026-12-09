@@ -6,6 +6,10 @@ import { api, errorToast } from '../api/client'
 import { useCategorias } from '../api/hooks'
 import { useAuth } from '../auth'
 import type { FilaTabla } from '../types'
+import { useFiltroUrl } from '../filtroUrl'
+import Compartir from '../components/Compartir'
+import { Link } from 'react-router-dom'
+import { FileText } from 'lucide-react'
 
 // En móvil se ocultan PG, PE y PP para que el equipo y los puntos siempre se vean.
 const num = 'px-1.5 py-2 text-center sm:px-2'
@@ -84,12 +88,12 @@ function Sorteo({ filas }: { filas: FilaTabla[] }) {
 
 export default function TablaPage() {
   const { esDelegado, esAdmin, user } = useAuth()
-  const [cat, setCat] = useState('')
+  const [cat, setCat] = useFiltroUrl('cat')
   const { data: categorias = [] } = useCategorias()
   // Un delegado ve una categoría concreta (la tabla mezclando categorías no tiene sentido).
   useEffect(() => {
-    if (esDelegado && !cat && categorias.length) setCat(String(categorias[0].id))
-  }, [esDelegado, cat, categorias])
+    if (esDelegado && categorias.length && !categorias.some((c) => String(c.id) === cat)) setCat(String(categorias[0].id))
+  }, [esDelegado, cat, categorias, setCat])
   const { data = [] } = useQuery({
     queryKey: ['tabla', cat],
     queryFn: async () => (await api.get<FilaTabla[]>(user ? '/tabla' : '/publico/tabla', { params: cat ? { categoria_id: cat } : {} })).data,
@@ -110,10 +114,14 @@ export default function TablaPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-bold">Tabla de posiciones</h2>
+        <div className="flex flex-wrap gap-2">
         <select className="input !w-auto" value={cat} onChange={(e) => setCat(e.target.value)}>
           {!esDelegado && <option value="">Todas las categorías</option>}
           {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}{c.num_grupos > 1 ? ` (${c.num_grupos} grupos)` : ''}</option>)}
         </select>
+        {esAdmin && <Link to={`/tabla/reporte${cat ? `?cat=${cat}` : ''}`} target="_blank" className="btn btn-sec"><FileText size={16} /> Reporte PDF</Link>}
+        <Compartir />
+        </div>
       </div>
 
       {secciones.length === 0 && <div className="card py-8 text-center text-slate-500">Registra equipos para ver la tabla.</div>}

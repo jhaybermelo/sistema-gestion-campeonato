@@ -10,6 +10,7 @@ import { useAuth } from '../auth'
 import type { Equipo, Jugador } from '../types'
 import type { Usuario } from '../auth'
 import { partidoOrdinal } from '../texto'
+import { useFiltroUrl } from '../filtroUrl'
 
 function FilaJugador({ j, puedeEditar, onChange }: { j: Jugador; puedeEditar: boolean; onChange: () => void }) {
   const [edit, setEdit] = useState(false)
@@ -319,12 +320,17 @@ export default function EquiposPage() {
   // El equipo elegido va en la dirección (?equipo=…): así el botón «atrás» del celular vuelve a la lista.
   const [params, setParams] = useSearchParams()
   const sel = Number(params.get('equipo')) || null
-  const setSel = (id: number | null) => setParams(id ? { equipo: String(id) } : {}, { replace: !!sel })
+  const setSel = (id: number | null) => {
+    const n = new URLSearchParams(window.location.search) // conserva los filtros
+    if (id) n.set('equipo', String(id))
+    else n.delete('equipo')
+    setParams(n, { replace: !!sel })
+  }
   useEffect(() => { window.scrollTo({ top: 0 }) }, [sel])
   const [formAbierto, setFormAbierto] = useState(false)
   const [buscar, setBuscar] = useState('')
-  const [fCat, setFCat] = useState('')
-  const [fGrupo, setFGrupo] = useState('')
+  const [fCat, setFCat] = useFiltroUrl('cat')
+  const [fGrupo, setFGrupo] = useFiltroUrl('grupo')
   const [nombre, setNombre] = useState('')
   const [categoriaId, setCategoriaId] = useState('')
   const [grupoNuevo, setGrupoNuevo] = useState('')

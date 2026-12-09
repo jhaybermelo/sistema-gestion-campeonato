@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { LogIn } from 'lucide-react'
 import { errorToast } from '../api/client'
 import { useAuth } from '../auth'
@@ -34,6 +35,12 @@ export default function LoginPage() {
         <button className="btn btn-pri w-full !py-3" disabled={!usuario || !password || cargando}>
           <LogIn size={18} /> {cargando ? 'Entrando…' : 'Entrar'}
         </button>
+        <div className="border-t border-slate-200 pt-3 text-center text-sm text-slate-600">
+          Consultar sin ingresar:
+          <div className="mt-1 flex justify-center gap-4 font-semibold text-emerald-700">
+            <Link to="/tabla">Tabla</Link><Link to="/estadisticas">Goleadores</Link><Link to="/tarjetas">Tarjetas</Link>
+          </div>
+        </div>
       </form>
     </div>
   )

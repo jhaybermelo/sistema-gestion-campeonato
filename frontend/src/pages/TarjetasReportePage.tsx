@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Download, Printer } from 'lucide-react'
-import { api, fmtFecha, fmtMoneda } from '../api/client'
+import { api, fmtFecha } from '../api/client'
 import { useCategorias } from '../api/hooks'
 import { Encabezado } from '../components/ProgramacionDias'
 import type { Config, TarjetaFila } from '../types'
@@ -37,23 +37,20 @@ export default function TarjetasReportePage() {
     .sort((a, b) => a.equipo.localeCompare(b.equipo) || a.nombre.localeCompare(b.nombre))
     .map((g) => {
       const n = (t: string) => g.filas.filter((f) => f.tipo === t).length
-      const debe = g.filas.filter((f) => !f.pagada).reduce((s, f) => s + f.valor, 0)
-      return { ...g, amarillas: n('amarilla'), azules: n('azul'), rojas: n('roja'), total: g.filas.reduce((s, f) => s + f.valor, 0), debe }
+      const pendientes = g.filas.filter((f) => !f.pagada && f.valor > 0).length
+      return { ...g, amarillas: n('amarilla'), azules: n('azul'), rojas: n('roja'), pendientes }
     })
-  const totalDebe = jugadores.reduce((s, j) => s + j.debe, 0)
-  const totalPagado = jugadores.reduce((s, j) => s + j.total - j.debe, 0)
   const titulo = cfg?.encabezado_derrotero?.trim() || cfg?.nombre || 'Campeonato'
   const catNombre = categorias.find((c) => String(c.id) === cat)?.nombre
 
   const descargar = () => {
     const datos = {
       campeonato: titulo, tipo: 'tarjetas', estado, categoria: catNombre ?? 'Todas',
-      total_por_cobrar: totalDebe, total_cobrado: totalPagado,
       jugadores: jugadores.map((j) => ({
         jugador: j.nombre, numero: j.numero, equipo: j.equipo, categoria: j.categoria ?? '',
-        amarillas: j.amarillas, azules: j.azules, rojas: j.rojas, valor_total: j.total, debe: j.debe,
-        al_dia: j.debe === 0,
-        tarjetas: j.filas.map((f) => ({ fecha: f.fecha, tipo: f.tipo, rival: f.rival, valor: f.valor, pagada: f.pagada })),
+        amarillas: j.amarillas, azules: j.azules, rojas: j.rojas,
+        al_dia: j.pendientes === 0,
+        tarjetas: j.filas.map((f) => ({ fecha: f.fecha, tipo: f.tipo, rival: f.rival, pagada: f.pagada || f.valor === 0 })),
       })),
     }
     const a = document.createElement('a')
@@ -92,7 +89,7 @@ export default function TarjetasReportePage() {
               <tr className="font-extrabold uppercase">
                 <th className={`${c} text-left`}>Jugador</th><th className={`${c} text-left`}>Equipo</th>
                 <th className={c} title="Amarillas">🟨</th><th className={c} title="Azules">🟦</th><th className={c} title="Rojas">🟥</th>
-                <th className={c}>Valor</th><th className={c}>Debe</th>
+                <th className={c}>Estado</th>
               </tr>
             </thead>
             <tbody>
@@ -103,20 +100,17 @@ export default function TarjetasReportePage() {
                   <td className={`${c} text-center`}>{j.amarillas || ''}</td>
                   <td className={`${c} text-center`}>{j.azules || ''}</td>
                   <td className={`${c} text-center`}>{j.rojas || ''}</td>
-                  <td className={`${c} text-right`}>{j.total ? fmtMoneda(j.total) : '—'}</td>
-                  <td className={`${c} text-right font-bold`}>{j.debe ? fmtMoneda(j.debe) : 'Al día'}</td>
+                  <td className={`${c} text-center font-bold`}>{j.pendientes ? 'Pendiente de pago' : 'Al día'}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr className="font-extrabold">
-                <td className={c} colSpan={5}>Total · {jugadores.length} jugador{jugadores.length > 1 ? 'es' : ''}</td>
-                <td className={`${c} text-right`}>{fmtMoneda(totalDebe + totalPagado)}</td>
-                <td className={`${c} text-right`}>{fmtMoneda(totalDebe)}</td>
+                <td className={c} colSpan={6}>Total · {jugadores.length} jugador{jugadores.length > 1 ? 'es' : ''}</td>
               </tr>
             </tfoot>
           </table>
-          <p className="mt-2 text-xs text-slate-600">Por cobrar: {fmtMoneda(totalDebe)} · Cobrado: {fmtMoneda(totalPagado)} · Generado el {fmtFecha(new Date().toLocaleDateString('en-CA'))}</p>
+          <p className="mt-2 text-xs text-slate-600">Con tarjetas pendientes de pago el jugador no puede jugar · Generado el {fmtFecha(new Date().toLocaleDateString('en-CA'))}</p>
         </>
       ) : (
         <p className="py-10 text-center text-slate-500">No hay tarjetas con estos filtros.</p>

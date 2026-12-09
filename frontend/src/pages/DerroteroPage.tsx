@@ -9,6 +9,7 @@ import { useCategorias } from '../api/hooks'
 import { useAuth } from '../auth'
 import ReprogramarPartido, { type PartidoReprogramable } from '../components/ReprogramarPartido'
 import type { CruceDerrotero, Derrotero, PartidoResumen } from '../types'
+import { useFiltroUrl } from '../filtroUrl'
 
 type Seleccion = { local_id: number; visitante_id: number; local: string; visitante: string; jornada: string; orden: number }
 const clave = (c: { local_id: number; visitante_id: number }) => `${c.local_id}-${c.visitante_id}`
@@ -39,10 +40,10 @@ export default function DerroteroPage() {
   const qc = useQueryClient()
   const { esAdmin } = useAuth()
   const { data: categorias = [] } = useCategorias()
-  const [cat, setCat] = useState('')
+  const [cat, setCat] = useFiltroUrl('cat')
   useEffect(() => {
-    if (!cat && categorias.length) setCat(String(categorias[0].id))
-  }, [cat, categorias])
+    if (categorias.length && !categorias.some((c) => String(c.id) === cat)) setCat(String(categorias[0].id))
+  }, [cat, categorias, setCat])
   const { data, isLoading } = useQuery({
     queryKey: ['derrotero', cat],
     queryFn: async () => (await api.get<Derrotero>(`/derrotero/${cat}`)).data,

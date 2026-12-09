@@ -30,7 +30,7 @@ const MENU: Entrada[] = [
     label: 'Estadísticas', icon: Trophy, items: [
       { to: '/tabla', label: 'Tabla', icon: Trophy, roles: TODOS },
       { to: '/estadisticas', label: 'Goleadores', icon: BarChart3, roles: TODOS },
-      { to: '/tarjetas', label: 'Tarjetas', icon: CreditCard, roles: ['admin'] },
+      { to: '/tarjetas', label: 'Tarjetas', icon: CreditCard, roles: TODOS },
     ],
   },
   {

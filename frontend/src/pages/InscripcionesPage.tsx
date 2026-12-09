@@ -7,6 +7,7 @@ import { api, errorToast, fmtFecha, fmtMoneda } from '../api/client'
 import { useCategorias } from '../api/hooks'
 import FormAbono, { METODO } from '../components/FormAbono'
 import type { Abono, InscripcionEquipo, Inscripciones } from '../types'
+import { useFiltroUrl } from '../filtroUrl'
 
 type Filtro = 'todos' | 'pendientes' | 'pagadas'
 const ESTADO = {
@@ -20,7 +21,7 @@ const ESTADO = {
 export default function InscripcionesPage() {
   const qc = useQueryClient()
   const { data: categorias = [] } = useCategorias()
-  const [cat, setCat] = useState('')
+  const [cat, setCat] = useFiltroUrl('cat')
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const [q, setQ] = useState('')
   const [abierto, setAbierto] = useState<number | null>(null)
