@@ -625,8 +625,24 @@ async def eliminar_evento(partido_id: int, evento_id: int, db: AsyncSession = De
     if not ev or ev.partido_id != partido_id:
         raise HTTPException(404, "Evento no encontrado")
     if ev.motivo:
-        raise HTTPException(
-            400, "Esta tarjeta es automática: para quitarla elimina la falta o la amarilla que la originó")
+        # Azul automática: quitarla equivale a quitar lo que la originó (la 2.ª amarilla o la 5.ª falta);
+        # al borrar el origen, aplicar_reglas elimina la azul.
+        tipo_base, n = ("amarilla", 2) if ev.motivo == "doble_amarilla" else ("falta", 5)
+        base = list((await db.execute(
+            select(Evento).where(Evento.partido_id == partido_id, Evento.pj_id == ev.pj_id, Evento.tipo == tipo_base)
+            .order_by(Evento.id)
+        )).scalars())
+        origen = base[n - 1] if len(base) >= n else None
+        for x in (ev, origen):
+            if x and x.tipo in ("amarilla", "azul", "roja") and x.valor > 0 and x.pagada:
+                raise HTTPException(409, "Esta tarjeta ya está pagada. El administrador debe quitar el pago (menú Tarjetas) antes de eliminarla.")
+        pj_id = ev.pj_id
+        if origen:
+            await db.delete(origen)
+        await db.delete(ev)
+        await db.flush()
+        await aplicar_reglas(db, p, pj_id)
+        return await _responder(db, p)
     if ev.tipo in ("amarilla", "azul", "roja") and ev.valor > 0 and ev.pagada:
         raise HTTPException(409, "Esta tarjeta ya está pagada. El administrador debe quitar el pago (menú Tarjetas) antes de eliminarla.")
     pj_id, tipo, equipo_id = ev.pj_id, ev.tipo, ev.equipo_id

@@ -135,7 +135,10 @@ with TestClient(app) as c:
     ok(r.status_code == 409 and "ya está fuera" in r.json()["detail"], "un jugador fuera no puede registrar más acciones")
     ok(ev(pid6, "gol", A["id"], a1).status_code == 409, "tampoco goles")
     ok(ev(pid6, "gol", A["id"], a2).status_code == 201, "sus compañeros siguen jugando (el equipo puede sustituirlo: sin inferioridad)")
-    ok(A_("DELETE", f"/partidos/{pid6}/eventos/{azul[0]['id']}").status_code == 400, "la azul automática no se borra directamente")
+    ok(A_("DELETE", f"/partidos/{pid6}/eventos/{azul[0]['id']}").status_code == 200, "la azul automática se puede quitar: elimina también la 5.ª falta que la originó")
+    d = det(pid6)
+    ok(not any(e["tipo"] == "azul" for e in d["eventos"]) and next(x for x in d["local"]["jugadores"] if x["id"] == a1)["faltas"] == 4, "quedan 4 faltas y sin azul")
+    ev(pid6, "falta", A["id"], a1)
     # deshacer una de las faltas quita la azul automática
     f_ids = [e["id"] for e in det(pid6)["eventos"] if e["tipo"] == "falta" and e["pj_id"] == a1]
     A_("DELETE", f"/partidos/{pid6}/eventos/{f_ids[2]}")

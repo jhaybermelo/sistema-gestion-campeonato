@@ -625,9 +625,11 @@ export default function PartidoLivePage() {
                 <span className="w-20 shrink-0 font-mono text-slate-500">{ev.periodo}T {fmtTiempo(ev.segundo)}{ev.accion && <span title="Guardado en el teléfono, pendiente de enviar"> ⏳</span>}</span>
                 <span className="font-medium sm:w-56">{EVENTO[ev.tipo].icono} {EVENTO[ev.tipo].nombre}{ev.motivo && <span className="ml-1 text-xs font-normal text-slate-500">({MOTIVO[ev.motivo]})</span>}</span>
                 <span className="order-3 basis-full sm:order-none sm:basis-auto sm:flex-1">{ev.nombre ? `${etq(ev.numero, ev.nombre)}` : '(equipo)'} <span className="text-slate-400">— {equipo}</span></span>
-                {!fin && puedeOperar && !ev.motivo && (
+                {!fin && puedeOperar && (
                   <button title="Eliminar evento" className="order-2 ml-auto flex h-10 w-10 items-center justify-center rounded text-red-500 hover:bg-red-50 sm:order-none sm:h-8 sm:w-8"
-                    onClick={() => confirm('¿Eliminar este evento?') && deshacer.mutate(ev)}><X size={16} /></button>
+                    onClick={() => confirm(ev.motivo
+                      ? `Esta azul es automática (${MOTIVO[ev.motivo]}). Se quitará también ${ev.motivo === 'doble_amarilla' ? 'la 2.ª amarilla' : 'la 5.ª falta'} que la originó. ¿Continuar?`
+                      : '¿Eliminar este evento?') && deshacer.mutate(ev)}><X size={16} /></button>
                 )}
               </div>
             )
