@@ -411,6 +411,14 @@ export default function PartidoLivePage() {
     onError: errorToast,
   })
 
+  const porW = useMutation({
+    mutationFn: async (equipoId: number | null) => (equipoId
+      ? await api.put<PartidoDetalle>(`/partidos/${id}/w`, { equipo_id: equipoId })
+      : await api.delete<PartidoDetalle>(`/partidos/${id}/w`)).data,
+    onSuccess: (d) => { alExito(d); toast.success(d.w_ganador_id ? 'Partido marcado como ganado por W' : 'Se quitó la W') },
+    onError: errorToast,
+  })
+
   const marcarSaque = useMutation({
     mutationFn: async (equipoId: number | null) => enviarAccion(id, 'PUT', 'saque', { equipo_id: equipoId }, 'Saque inicial'),
     onSuccess: tras,
@@ -484,6 +492,12 @@ export default function PartidoLivePage() {
           <div className="text-5xl font-extrabold tabular-nums sm:text-7xl">{p.goles_local} - {p.goles_visitante}</div>
           <div className="text-lg font-bold sm:text-2xl">{p.visitante.nombre}</div>
         </div>
+        {p.w_ganador_id && (
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-2 text-center text-sm font-semibold text-amber-300">
+            <span>Ganado por W: {(p.w_ganador_id === p.local.id ? p.local : p.visitante).nombre} (el rival no se presentó)</span>
+            {esAdmin && <button className="btn !py-1.5 text-xs bg-white/10 text-white hover:bg-white/20" disabled={porW.isPending} onClick={() => confirm('¿Quitar la W? El partido vuelve a quedar programado.') && porW.mutate(null)}>Quitar W</button>}
+          </div>
+        )}
         <div className="mt-2 text-center text-xs text-slate-400">
           {p.categoria && <b>{p.categoria} · </b>}<b>{p.fase_nombre}{p.grupo && ` · Grupo ${p.grupo}`} · </b>{fmtFecha(p.fecha)} {p.hora ?? ''} {p.cancha && `· ${p.cancha}`} {p.jornada && `· ${p.jornada}`}
         </div>
@@ -568,7 +582,7 @@ export default function PartidoLivePage() {
               <Flag size={16} /> Finalizar partido
             </button>
           )}
-          {fin && esAdmin && (
+          {fin && esAdmin && !p.w_ganador_id && (
             <button className="btn bg-white/10 text-white hover:bg-white/20" onClick={() => accion.mutate({ ruta: 'reabrir' })}><RotateCcw size={16} /> Reabrir para corregir</button>
           )}
           {p.estado !== 'programado' && (
@@ -616,6 +630,21 @@ export default function PartidoLivePage() {
           />
         ))}
       </div>
+
+      {esAdmin && !fin && p.eventos.length === 0 && (
+        <div className="card">
+          <h3 className="mb-1 text-lg font-bold">Ganado por W</h3>
+          <p className="mb-2 text-sm text-slate-500">Si un equipo no se presenta, elige al que gana:</p>
+          <div className="flex flex-wrap gap-2">
+            {[p.local, p.visitante].map((e) => (
+              <button key={e.id} className="btn btn-sec !py-2.5 sm:!py-1.5" disabled={porW.isPending || off.sinConexion}
+                onClick={() => confirm(`¿Declarar ganador por W a ${e.nombre}? El partido queda finalizado.`) && porW.mutate(e.id)}>
+                Gana {e.nombre}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Comentarios del juez: van al acta final */}
       {(puedeOperar || p.comentarios) && (

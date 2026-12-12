@@ -58,6 +58,11 @@ export default function ActaPage() {
       <p className="my-3 text-center text-2xl font-extrabold">
         {p.local.nombre} {p.goles_local} - {p.goles_visitante} {p.visitante.nombre}
       </p>
+      {p.w_ganador_id ? (
+        <p className="mb-6 border border-black p-3 text-center font-semibold">
+          Ganado por W: {(p.w_ganador_id === p.local.id ? p.local : p.visitante).nombre}. El rival no se presentó.
+        </p>
+      ) : (<>
       <Planilla lado={p.local} p={p} />
       <Planilla lado={p.visitante} p={p} />
 
@@ -77,6 +82,7 @@ export default function ActaPage() {
           </tbody>
         </table></div>
       </section>
+      </>)}
 
       <section className="mb-6 break-inside-avoid">
         <h3 className="mb-1 font-bold">Comentarios del juez</h3>

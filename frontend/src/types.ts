@@ -17,6 +17,7 @@ export interface Config {
   valor_azul: number
   valor_roja: number
   encabezado_derrotero: string
+  goles_w: number
   fase_goleador: string
   fase_valla: string
   fases: { id: string; nombre: string }[]
@@ -204,6 +205,7 @@ export interface PartidoResumen {
   visitante: string
   goles_local: number
   goles_visitante: number
+  w_ganador_id?: number | null
 }
 
 export interface JugadorPlanilla {
@@ -313,6 +315,8 @@ export interface PartidoDetalle {
   servidor_ms: number // hora del servidor (ms epoch) al armar la respuesta
   goles_local: number
   goles_visitante: number
+  w_ganador_id?: number | null
+  w_goles?: number
   local: LadoPartido
   visitante: LadoPartido
   eventos: EventoPartido[]
@@ -383,6 +387,7 @@ export interface CruceDerrotero {
     visitante_id: number
     goles_local: number
     goles_visitante: number
+    w_ganador_id?: number | null
   } | null
 }
 

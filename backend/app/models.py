@@ -57,6 +57,7 @@ class Config(Base):
     fase_goleador: Mapped[str] = mapped_column(String(20), default="grupos")  # el ranking cuenta desde esta fase
     fase_valla: Mapped[str] = mapped_column(String(20), default="semifinal")
     descanso_min: Mapped[int] = mapped_column(Integer, default=10)  # descanso entre periodos (AMF: 10 min)
+    goles_w: Mapped[int] = mapped_column(Integer, default=3)  # goles que se le anotan al ganador por W
     valor_amarilla: Mapped[int] = mapped_column(Integer, default=0)  # lo que se paga por cada tarjeta (0 = sin costo)
     valor_azul: Mapped[int] = mapped_column(Integer, default=0)
     valor_roja: Mapped[int] = mapped_column(Integer, default=0)
@@ -228,6 +229,9 @@ class Partido(Base):
     tm_desde: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # Equipo que hace el saque inicial (informativo: el otro saca en el segundo tiempo).
     saque_inicial_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Ganado por W (el rival no se presentó): marcador administrativo, sin jugadas. None = partido normal.
+    w_ganador_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    w_goles: Mapped[int] = mapped_column(Integer, default=0)  # marcador con el que se declaró (se copia de Ajustes)
     # Comentarios del juez: van en el acta final.
     comentarios: Mapped[str] = mapped_column(Text, default="")
 

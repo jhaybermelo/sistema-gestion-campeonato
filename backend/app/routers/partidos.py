@@ -27,7 +27,10 @@ async def _get(db: AsyncSession, partido_id: int) -> Partido:
     return p
 
 
-def goles_por_equipo(eventos: list[Evento], local_id: int, visitante_id: int) -> tuple[int, int]:
+def goles_por_equipo(eventos: list[Evento], p: Partido) -> tuple[int, int]:
+    local_id, visitante_id = p.local_id, p.visitante_id
+    if p.w_ganador_id:  # ganado por W: no hubo juego
+        return (p.w_goles, 0) if p.w_ganador_id == local_id else (0, p.w_goles)
     gl = gv = 0
     for ev in eventos:
         if ev.tipo == "gol":
@@ -96,7 +99,7 @@ async def detalle(db: AsyncSession, p: Partido) -> dict:
             "anio_minimo": cat.anio_minimo if cat and cat.limita_anio else None,
         }
 
-    gl, gv = goles_por_equipo(evs, p.local_id, p.visitante_id)
+    gl, gv = goles_por_equipo(evs, p)
     lado_de = {p.local_id: "local", p.visitante_id: "visitante"}
     return {
         "id": p.id, "estado": p.estado, "fecha": p.fecha.isoformat(),
@@ -113,7 +116,7 @@ async def detalle(db: AsyncSession, p: Partido) -> dict:
         "nombre_campeonato": cfg.nombre, "descanso_seg": p.descanso_seg, "comentarios": p.comentarios or "",
         "saque_inicial_id": p.saque_inicial_id,
         "servidor_ms": int(reloj.ahora_real().replace(tzinfo=timezone.utc).timestamp() * 1000),
-        "goles_local": gl, "goles_visitante": gv,
+        "goles_local": gl, "goles_visitante": gv, "w_ganador_id": p.w_ganador_id, "w_goles": p.w_goles,
         "local": lado(p.local_id), "visitante": lado(p.visitante_id),
         "eventos": [{
             "id": ev.id, "tipo": ev.tipo, "equipo_id": ev.equipo_id, "lado": lado_de.get(ev.equipo_id),
@@ -309,7 +312,7 @@ async def listar_partidos(db: AsyncSession = Depends(get_db), amb: set[int] | No
         if amb is not None and p.local_id not in amb and p.visitante_id not in amb:
             continue
         reloj.normalizar(p)
-        gl, gv = goles_por_equipo(evs[p.id], p.local_id, p.visitante_id)
+        gl, gv = goles_por_equipo(evs[p.id], p)
         out.append({
             "id": p.id, "estado": p.estado, "fecha": p.fecha.isoformat(),
             "hora": p.hora.strftime("%H:%M") if p.hora else None,
@@ -320,7 +323,7 @@ async def listar_partidos(db: AsyncSession = Depends(get_db), amb: set[int] | No
             "categoria": cats.get(todos[p.local_id].categoria_id) if p.local_id in todos else None,
             "local_id": p.local_id, "local": nombres.get(p.local_id),
             "visitante_id": p.visitante_id, "visitante": nombres.get(p.visitante_id),
-            "goles_local": gl, "goles_visitante": gv,
+            "goles_local": gl, "goles_visitante": gv, "w_ganador_id": p.w_ganador_id,
         })
     await db.commit()
     return out
@@ -510,8 +513,38 @@ async def guardar_comentarios(partido_id: int, data: ComentariosIn, db: AsyncSes
 @router.post("/partidos/{partido_id}/reabrir", dependencies=[Depends(solo_admin)])
 async def reabrir(partido_id: int, db: AsyncSession = Depends(get_db)):
     p = await _get(db, partido_id)
+    if p.w_ganador_id:
+        raise HTTPException(400, "Este partido se ganó por W: usa «Quitar W» para corregirlo")
     if p.estado == "finalizado":
         p.estado = "en_juego"
+    return await _responder(db, p)
+
+
+# ---------- ganado por W ----------
+
+@router.put("/partidos/{partido_id}/w", dependencies=[Depends(solo_admin)])
+async def marcar_w(partido_id: int, data: SaqueIn, db: AsyncSession = Depends(get_db)):
+    """Declara ganador por W a un equipo porque el otro no se presentó."""
+    p = await _get(db, partido_id)
+    if data.equipo_id not in (p.local_id, p.visitante_id):
+        raise HTTPException(400, "Elige uno de los dos equipos del partido")
+    if p.estado == "finalizado" and not p.w_ganador_id:
+        raise HTTPException(400, "El partido ya finalizó")
+    if (await db.execute(select(Evento.id).where(Evento.partido_id == p.id).limit(1))).first():
+        raise HTTPException(409, "El partido ya tiene jugadas registradas: elimínalas antes de declararlo ganado por W")
+    p.w_ganador_id, p.w_goles = data.equipo_id, (await db.get(Config, 1)).goles_w
+    p.estado, p.corriendo, p.corriendo_desde = "finalizado", False, None
+    p.descanso_desde = p.tm_desde = p.tm_equipo_id = None
+    return await _responder(db, p)
+
+
+@router.delete("/partidos/{partido_id}/w", dependencies=[Depends(solo_admin)])
+async def quitar_w(partido_id: int, db: AsyncSession = Depends(get_db)):
+    p = await _get(db, partido_id)
+    if not p.w_ganador_id:
+        raise HTTPException(400, "El partido no está marcado como ganado por W")
+    p.w_ganador_id, p.w_goles = None, 0
+    p.estado, p.periodo, p.restante_seg = "programado", 1, p.duracion_seg
     return await _responder(db, p)
 
 

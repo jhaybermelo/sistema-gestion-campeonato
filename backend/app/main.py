@@ -29,6 +29,8 @@ def _migrar(conn):
         "partidos": [
             ("fase", "VARCHAR(20) NOT NULL DEFAULT 'grupos'"),
             ("descanso_seg", "INTEGER NOT NULL DEFAULT 600"),
+            ("w_ganador_id", "INTEGER"),
+            ("w_goles", "INTEGER NOT NULL DEFAULT 0"),
             ("descanso_desde", "TIMESTAMP"),
             ("tm_equipo_id", "INTEGER"),
             ("tm_desde", "TIMESTAMP"),
@@ -56,6 +58,7 @@ def _migrar(conn):
             ("fase_goleador", "VARCHAR(20) NOT NULL DEFAULT 'grupos'"),
             ("fase_valla", "VARCHAR(20) NOT NULL DEFAULT 'semifinal'"),
             ("descanso_min", "INTEGER NOT NULL DEFAULT 10"),
+            ("goles_w", "INTEGER NOT NULL DEFAULT 3"),
             ("valor_amarilla", "INTEGER NOT NULL DEFAULT 0"),
             ("valor_azul", "INTEGER NOT NULL DEFAULT 0"),
             ("valor_roja", "INTEGER NOT NULL DEFAULT 0"),

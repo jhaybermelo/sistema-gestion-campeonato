@@ -82,7 +82,7 @@ async def tabla_posiciones(
         L, V = t[p.local_id], t[p.visitante_id]
         if L["grupo"] != V["grupo"]:
             continue  # nunca debería ocurrir: la fase de grupos solo enfrenta equipos del mismo grupo
-        a, b = goles_por_equipo(evs[p.id], p.local_id, p.visitante_id)
+        a, b = goles_por_equipo(evs[p.id], p)
         resultados[(p.local_id, p.visitante_id)].append((a, b))
         L["pj"] += 1; V["pj"] += 1
         L["gf"] += a; L["gc"] += b; V["gf"] += b; V["gc"] += a
@@ -174,7 +174,8 @@ async def estadisticas(
     if ids_eq:
         partidos = list((await db.execute(
             select(Partido).where(
-                Partido.estado == "finalizado", Partido.local_id.in_(ids_eq), Partido.visitante_id.in_(ids_eq)
+                Partido.estado == "finalizado", Partido.local_id.in_(ids_eq), Partido.visitante_id.in_(ids_eq),
+                Partido.w_ganador_id.is_(None)
             )
         )).scalars())
     por_partido = defaultdict(list)
@@ -226,7 +227,7 @@ async def estadisticas(
     pj_v: Counter = Counter()
     gc: Counter = Counter()
     for p in [p for p in partidos if desde(p.fase, cfg.fase_valla)]:
-        a, b = goles_por_equipo(por_partido[p.id], p.local_id, p.visitante_id)
+        a, b = goles_por_equipo(por_partido[p.id], p)
         pj_v[p.local_id] += 1
         pj_v[p.visitante_id] += 1
         gc[p.local_id] += b

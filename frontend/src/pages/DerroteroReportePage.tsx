@@ -17,7 +17,7 @@ function lados(c: CruceDerrotero): [string, string] {
 function resultado(c: CruceDerrotero): string {
   const p = c.partido
   if (!p) return ''
-  if (p.estado === 'finalizado') return `${p.goles_local} - ${p.goles_visitante}`
+  if (p.estado === 'finalizado') return `${p.goles_local} - ${p.goles_visitante}${p.w_ganador_id ? ' W' : ''}`
   return p.estado === 'en_juego' ? 'En juego' : ''
 }
 

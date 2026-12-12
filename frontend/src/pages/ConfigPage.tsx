@@ -55,6 +55,7 @@ export default function ConfigPage() {
           {num('pts_ganado', 'Puntos por ganar')}
           {num('pts_empate', 'Puntos por empatar')}
           {num('pts_perdido', 'Puntos por perder')}
+          {num('goles_w', 'Goles al ganar por W', 'Marcador cuando el rival no se presenta (ej. 3 = 3-0)')}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {num('max_jugadores', 'Máximo de jugadores por planilla')}

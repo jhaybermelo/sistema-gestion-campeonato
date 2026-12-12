@@ -21,6 +21,9 @@ body {
   .lbl { @apply mb-1 block text-xs font-medium text-slate-500; }
 }
 
+/* Sin margen de página el navegador no imprime la URL, la fecha ni el título: los reportes se envían a delegados.
+   El margen visible lo pone el body, repetido en cada hoja. */
 @media print {
-  @page { margin: 12mm; }
+  @page { margin: 0; }
+  body { padding: 8mm 10mm; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 }

@@ -27,7 +27,8 @@ async def planilla_cerrada(db: AsyncSession, equipo_id: int) -> bool:
     if n <= 0:
         return False
     q = select(func.count()).select_from(Partido).where(
-        (Partido.local_id == equipo_id) | (Partido.visitante_id == equipo_id), Partido.estado.in_(ESTADOS_INICIADO)
+        (Partido.local_id == equipo_id) | (Partido.visitante_id == equipo_id), Partido.estado.in_(ESTADOS_INICIADO),
+        Partido.w_ganador_id.is_(None),  # un partido por W no se jugó: no cierra la planilla
     )
     return (await db.execute(q)).scalar_one() >= n
 
@@ -37,7 +38,7 @@ async def equipos_con_planilla_cerrada(db: AsyncSession) -> set[int]:
     if n <= 0:
         return set()
     cuenta: dict[int, int] = {}
-    q = select(Partido.local_id, Partido.visitante_id).where(Partido.estado.in_(ESTADOS_INICIADO))
+    q = select(Partido.local_id, Partido.visitante_id).where(Partido.estado.in_(ESTADOS_INICIADO), Partido.w_ganador_id.is_(None))
     for fila in (await db.execute(q)).all():
         for x in fila:
             cuenta[x] = cuenta.get(x, 0) + 1

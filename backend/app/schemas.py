@@ -25,6 +25,7 @@ class ConfigIn(In):
     fase_goleador: Fase = "grupos"
     fase_valla: Fase = "semifinal"
     descanso_min: int = Field(10, ge=1, le=30)
+    goles_w: int = Field(3, ge=1, le=20)
     valor_amarilla: int = Field(0, ge=0, le=100_000_000)
     valor_azul: int = Field(0, ge=0, le=100_000_000)
     valor_roja: int = Field(0, ge=0, le=100_000_000)

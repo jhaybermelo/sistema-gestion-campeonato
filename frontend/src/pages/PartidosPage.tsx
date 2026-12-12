@@ -148,7 +148,7 @@ function Tarjeta({ p, mio, onDelete }: { p: PartidoResumen; mio?: boolean; onDel
         <div className="flex items-center gap-3 text-base font-bold">
           <span className="flex-1 text-right">{p.local}</span>
           <span className={clsx('rounded-lg px-3 py-1 text-lg tabular-nums', p.estado === 'programado' ? 'bg-slate-100 text-slate-400' : 'bg-slate-900 text-white')}>
-            {p.estado === 'programado' ? 'vs' : `${p.goles_local} - ${p.goles_visitante}`}
+            {p.estado === 'programado' ? 'vs' : `${p.goles_local} - ${p.goles_visitante}${p.w_ganador_id ? ' W' : ''}`}
           </span>
           <span className="flex-1">{p.visitante}</span>
         </div>

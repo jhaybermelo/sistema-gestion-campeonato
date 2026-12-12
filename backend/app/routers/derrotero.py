@@ -50,11 +50,11 @@ def todos_contra_todos(ids: list[int]) -> list[tuple[list[tuple[int, int]], int 
 
 def _resumen(p: Partido, goles: dict[int, list[Evento]]) -> dict:
     reloj.normalizar(p)
-    gl, gv = goles_por_equipo(goles[p.id], p.local_id, p.visitante_id)
+    gl, gv = goles_por_equipo(goles[p.id], p)
     return {
         "id": p.id, "estado": p.estado, "fecha": p.fecha.isoformat(),
         "hora": p.hora.strftime("%H:%M") if p.hora else None, "cancha": p.cancha, "jornada": p.jornada,
-        "local_id": p.local_id, "visitante_id": p.visitante_id, "goles_local": gl, "goles_visitante": gv,
+        "local_id": p.local_id, "visitante_id": p.visitante_id, "goles_local": gl, "goles_visitante": gv, "w_ganador_id": p.w_ganador_id,
     }
 
 

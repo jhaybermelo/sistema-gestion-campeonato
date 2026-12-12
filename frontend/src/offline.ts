@@ -163,6 +163,7 @@ function recalcular(p: PartidoDetalle) {
     if (e.tipo === 'gol') { if (e.equipo_id === p.local.id) gl++; else if (e.equipo_id === p.visitante.id) gv++ }
     if (e.tipo === 'autogol') { if (e.equipo_id === p.local.id) gv++; else if (e.equipo_id === p.visitante.id) gl++ }
   }
+  if (p.w_ganador_id) { gl = p.w_ganador_id === p.local.id ? p.w_goles ?? 0 : 0; gv = p.w_ganador_id === p.visitante.id ? p.w_goles ?? 0 : 0 }
   p.goles_local = gl
   p.goles_visitante = gv
   const lado = (l: LadoPartido) => {
