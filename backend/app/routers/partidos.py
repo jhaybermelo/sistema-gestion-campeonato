@@ -13,7 +13,7 @@ from app.fases import NOMBRE
 from app.models import (
     SIN_NUMERO, Categoria, Config, Equipo, Evento, Jugador, Partido, PartidoJugador, Usuario, numero_visible,
 )
-from app.routers.equipos import validar_jugador_nuevo
+from app.routers.equipos import renombrar_en_planillas, validar_jugador_nuevo
 from app.schemas import AjusteIn, ComentariosIn, ConvocadoIn, EventoIn, PartidoEdit, PartidoIn, PlanillaJugadorIn, SaqueIn
 
 router = APIRouter(tags=["partidos"])
@@ -523,8 +523,15 @@ async def convocar(partido_id: int, pj_id: int, data: ConvocadoIn, db: AsyncSess
     pj = await db.get(PartidoJugador, pj_id)
     if not pj or pj.partido_id != partido_id:
         raise HTTPException(404, "Jugador no está en la planilla")
-    if p.estado == "finalizado":
+    if p.estado == "finalizado" and (data.convocado is not None or data.numero is not None):
         raise HTTPException(400, "El partido ya finalizó")
+    if data.nombre is not None:  # corregir el nombre se permite siempre, también con el partido finalizado
+        j = await db.get(Jugador, pj.jugador_id)
+        j.nombre = data.nombre
+        await renombrar_en_planillas(db, j)
+        pj.nombre = data.nombre
+        if data.convocado is None and data.numero is None:
+            return await _responder(db, p)
     if data.convocado:
         pend = (await tarjetas_pendientes(db, [pj.jugador_id], partido_id)).get(pj.jugador_id)
         if pend:

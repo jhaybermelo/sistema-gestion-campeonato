@@ -156,6 +156,20 @@ function FormJugador({ lado, onAdd, onClose }: { lado: LadoPartido; onAdd: (d: o
   )
 }
 
+function NombreJuego({ valor, onGuardar }: { valor: string; onGuardar: (n: string) => void }) {
+  const [v, setV] = useState(valor)
+  useEffect(() => { setV(valor) }, [valor])
+  const guardar = () => {
+    const n = v.trim()
+    if (!n || n === valor) { setV(valor); return }
+    onGuardar(n)
+  }
+  return (
+    <input aria-label="Nombre del jugador" maxLength={120} className="input !h-10 min-w-0 flex-1 font-medium"
+      value={v} onChange={(e) => setV(e.target.value)} onBlur={guardar} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
+  )
+}
+
 interface PanelProps {
   p: PartidoDetalle
   lado: LadoPartido
@@ -166,10 +180,11 @@ interface PanelProps {
   onEvento: (tipo: TipoEvento, equipoId: number, j: JugadorPlanilla | null) => void
   onConvocar: (pjId: number, v: boolean) => void
   onNumero: (pjId: number, n: number) => void
+  onNombre: (pjId: number, nombre: string) => void
   onAgregar: (d: object) => void
 }
 
-function PanelEquipo({ p, lado, activo, lectura, tmUsado, onTiempoMuerto, onEvento, onConvocar, onNumero, onAgregar }: PanelProps) {
+function PanelEquipo({ p, lado, activo, lectura, tmUsado, onTiempoMuerto, onEvento, onConvocar, onNumero, onNombre, onAgregar }: PanelProps) {
   const [editando, setEditando] = useState(false)
   const [nuevo, setNuevo] = useState(false)
   const faltas = lado.faltas[String(p.periodo)] ?? 0
@@ -197,8 +212,8 @@ function PanelEquipo({ p, lado, activo, lectura, tmUsado, onTiempoMuerto, onEven
             {numerable
               ? <NumeroJuego valor={j.numero} onGuardar={(n) => onNumero(j.id, n)} />
               : <span className="w-8 text-center text-lg font-extrabold text-emerald-700">{j.numero ?? '—'}</span>}
-            <span className={clsx('min-w-[100px] flex-1 font-medium', j.fuera && 'text-slate-400 line-through')}>
-              {j.nombre}
+            <span className={clsx('min-w-[100px] flex-1 font-medium', editando && 'flex items-center gap-1', j.fuera && 'text-slate-400 line-through')}>
+              {editando ? <NombreJuego valor={j.nombre} onGuardar={(n) => onNombre(j.id, n)} /> : j.nombre}
               <span className="ml-1 inline-flex gap-1 align-middle">
                 {j.goles > 0 && <Chip className="bg-slate-900 text-white">⚽{j.goles}</Chip>}
                 {j.amarillas > 0 && <Chip className="bg-yellow-300 text-yellow-900">{j.amarillas}</Chip>}
@@ -246,7 +261,7 @@ function PanelEquipo({ p, lado, activo, lectura, tmUsado, onTiempoMuerto, onEven
           <button className="btn btn-sec !py-2.5 sm:!py-1.5" onClick={() => setNuevo(true)}><UserPlus size={14} /> Jugador nuevo</button>
         )}
       </div>}
-      {editando && <p className="mt-1 text-xs text-slate-500">Marca solo a los jugadores que asistieron al partido.</p>}
+      {editando && <p className="mt-1 text-xs text-slate-500">Marca solo a los jugadores que asistieron al partido. Para corregir un nombre, escríbelo y sal de la casilla.</p>}
       {nuevo && <FormJugador lado={lado} onAdd={onAgregar} onClose={() => setNuevo(false)} />}
     </div>
   )
@@ -351,6 +366,12 @@ export default function PartidoLivePage() {
   const numerar = useMutation({
     mutationFn: async ({ pjId, n }: { pjId: number; n: number }) => enviarAccion(id, 'PATCH', `planilla/${pjId}`, { numero: n }, 'Número de juego'),
     onSuccess: tras,
+    onError: (e) => { errorToast(e); qc.invalidateQueries({ queryKey: key }) },
+  })
+
+  const renombrar = useMutation({
+    mutationFn: async ({ pjId, nombre }: { pjId: number; nombre: string }) => enviarAccion(id, 'PATCH', `planilla/${pjId}`, { nombre }, 'Nombre del jugador'),
+    onSuccess: (r) => { tras(r); qc.invalidateQueries({ queryKey: ['equipo'] }) },
     onError: (e) => { errorToast(e); qc.invalidateQueries({ queryKey: key }) },
   })
 
@@ -587,6 +608,7 @@ export default function PartidoLivePage() {
             onEvento={registrar}
             onConvocar={(pjId, v) => convocar.mutate({ pjId, v })}
             onNumero={(pjId, n) => numerar.mutate({ pjId, n })}
+            onNombre={(pjId, nombre) => renombrar.mutate({ pjId, nombre })}
             onAgregar={(d) => {
               if (off.sinConexion || off.cola.length) return toast.error('Para agregar un jugador nuevo necesitas conexión. Sin señal solo puedes convocar a los ya inscritos.')
               agregar.mutate(d)

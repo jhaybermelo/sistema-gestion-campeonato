@@ -284,6 +284,7 @@ export function aplicarPendientes(base: PartidoDetalle, cola: Accion[], forzar =
       if (j) {
         if (a.body && 'convocado' in a.body) j.convocado = Boolean(a.body.convocado)
         if (a.body && typeof a.body.numero === 'number') j.numero = a.body.numero
+        if (a.body && typeof a.body.nombre === 'string') j.nombre = a.body.nombre
       }
     }
     recalcular(p)

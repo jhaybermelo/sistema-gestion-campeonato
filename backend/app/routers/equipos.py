@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -137,6 +137,11 @@ async def validar_jugador_nuevo(
         if actuales >= maximo:
             raise HTTPException(409, f"La planilla es de {maximo} jugadores y ya está completa")
     validar_anio(await _categoria(db, equipo.categoria_id), data.anio_nacimiento)
+
+
+async def renombrar_en_planillas(db: AsyncSession, j: Jugador) -> None:
+    """Las planillas guardan una copia del nombre: una corrección se refleja también en partidos ya creados."""
+    await db.execute(update(PartidoJugador).where(PartidoJugador.jugador_id == j.id).values(nombre=j.nombre))
 
 
 # ---------- equipos ----------
@@ -294,6 +299,7 @@ async def editar_jugador(
         if k == "numero" and v is None:
             continue  # sin número en el formulario: se conserva el que tuviera
         setattr(j, k, v)
+    await renombrar_en_planillas(db, j)
     await db.commit()
     return _jugador(j)
 

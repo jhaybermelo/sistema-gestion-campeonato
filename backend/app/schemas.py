@@ -163,14 +163,15 @@ class ComentariosIn(In):
 
 
 class ConvocadoIn(In):
-    """Cambio en la planilla de un partido: convocar o no al jugador y/o asignarle su número de juego."""
+    """Cambio en la planilla de un partido: convocar o no al jugador, asignarle su número de juego y/o corregir su nombre."""
     convocado: bool | None = None
     numero: int | None = Field(None, ge=0, le=999)
+    nombre: str | None = Field(None, min_length=1, max_length=120)
 
     @model_validator(mode="after")
     def _algo_que_cambiar(self):
-        if self.convocado is None and self.numero is None:
-            raise ValueError("Indica si el jugador está convocado o su número de juego")
+        if self.convocado is None and self.numero is None and self.nombre is None:
+            raise ValueError("Indica si el jugador está convocado, su número de juego o su nombre")
         return self
 
 
