@@ -1,7 +1,8 @@
 # Despliegue en el droplet (pitazo.duckdns.org)
 
-El sistema corre en un contenedor (`pitazo-app`) dentro de `/opt/pitazo`, **sin Caddy propio**:
-lo atiende el Caddy del sistema de inventario (`/opt/Sistema-Inventario`), que ya ocupa los puertos 80/443.
+El sistema corre en un contenedor (`pitazo-app`) dentro de `/opt/pitazo`. La puerta de entrada (puertos 80/443
+y HTTPS) es un Caddy en su propio proyecto, `/opt/proxy` (contenedor `proxy-caddy`); ambos se comunican por la red
+Docker `web`. El sistema de inventario que antes compartía el servidor se retiró el 2026-12-16.
 
 ## Actualizar a una versión nueva (desde el equipo de desarrollo)
 
@@ -35,9 +36,10 @@ docker compose up -d --no-build
 # pitazo_data por el respaldo de /opt/pitazo/backups
 ```
 
-## Una sola vez: bloque en el Caddyfile del inventario
+## El proxy (`/opt/proxy`)
 
-Se agregó al final de `/opt/Sistema-Inventario/Caddyfile` (con copia `Caddyfile.bak-*` al lado):
+`/opt/proxy/docker-compose.yml` publica 80/443 y monta la carpeta `conf/`. Los certificados viven en el volumen
+`proxy_caddy_data`. `/opt/proxy/conf/Caddyfile`:
 
 ```
 pitazo.duckdns.org {
@@ -46,20 +48,10 @@ pitazo.duckdns.org {
 }
 ```
 
-Recargar sin cortar el servicio (validar primero):
+Para subir otro sistema: su propia carpeta y compose, sin publicar puertos, con el contenedor que recibe las visitas
+en la red externa `web` (con un nombre único), y su bloque en el Caddyfile. Luego, sin cortar el servicio:
 
 ```bash
-docker exec sistema-inventario-caddy-1 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-docker exec sistema-inventario-caddy-1 caddy reload   --config /etc/caddy/Caddyfile --adapter caddyfile
-```
-
-> No editar el Caddyfile con `sed -i` ni reemplazando el archivo: es un montaje de un solo archivo
-> y cambiarle el inodo rompe el montaje. Usar `>>` (añadir al final).
-
-## Deshacer
-
-```bash
-cp /opt/Sistema-Inventario/Caddyfile.bak-ANTES-DE-PITAZO /opt/Sistema-Inventario/Caddyfile   # (mismo inodo: usar cat >, no mv)
-docker exec sistema-inventario-caddy-1 caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
-cd /opt/pitazo && docker compose down        # (agregar -v solo si se quieren borrar los datos)
+docker exec proxy-caddy caddy validate --config /etc/caddy/Caddyfile
+docker exec proxy-caddy caddy reload   --config /etc/caddy/Caddyfile
 ```
