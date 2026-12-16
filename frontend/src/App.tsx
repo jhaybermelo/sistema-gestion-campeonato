@@ -14,6 +14,7 @@ import TablaReportePage from './pages/TablaReportePage'
 import GoleadoresReportePage from './pages/GoleadoresReportePage'
 import ComprasPage from './pages/ComprasPage'
 import CajaReportePage from './pages/CajaReportePage'
+import { ComprasReportePage, InscripcionesReportePage, PuntosVentaReportePage } from './pages/DineroReportesPage'
 import ProgramacionReportePage from './pages/ProgramacionReportePage'
 import PartidoLivePage from './pages/PartidoLivePage'
 import ActaPage from './pages/ActaPage'
@@ -69,6 +70,9 @@ export default function App() {
       <Route path="/partidos/:id/acta" element={<ActaPage />} />
       <Route path="/derrotero/:cat/reporte" element={<DerroteroReportePage />} />
       <Route path="/programacion/reporte" element={<ProgramacionReportePage />} />
+      <Route path="/inscripciones/reporte" element={<SoloFinanzas><InscripcionesReportePage /></SoloFinanzas>} />
+      <Route path="/puntos-venta/reporte" element={<SoloFinanzas><PuntosVentaReportePage /></SoloFinanzas>} />
+      <Route path="/compras/reporte" element={<SoloFinanzas><ComprasReportePage /></SoloFinanzas>} />
       <Route path="/caja/reporte" element={<SoloFinanzas><CajaReportePage /></SoloFinanzas>} />
       <Route path="/tabla/reporte" element={<SoloAdmin><TablaReportePage /></SoloAdmin>} />
       <Route path="/estadisticas/reporte" element={<SoloAdmin><GoleadoresReportePage /></SoloAdmin>} />

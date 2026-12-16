@@ -20,7 +20,7 @@ await p.getByRole('button', { name: /^Registrar gasto/ }).click()
 await p.getByText('Gasto registrado').first().waitFor()
 await p.getByText('2 × $45.000', { exact: true }).waitFor()
 const t = (await p.locator('main').innerText()).replace(/\s+/g, ' ')
-ok(/Gastos − \$90\.000/.test(t) && /LO QUE VA QUEDANDO \$-90\.000/.test(t), 'el gasto resta $90.000 de lo que va quedando')
+ok(/Gastos − \$90\.000/.test(t) && /CAJA MENOR \$-90\.000/.test(t), 'el gasto resta $90.000 de lo que va quedando')
 const caja = await llamar('GET', '/caja', null, T)
 const m = caja.dias[0].movimientos[0]
 ok(m.cantidad === 2 && m.valor_unitario === 45000 && m.monto === 90000, 'la API guarda cantidad, valor unitario y total')

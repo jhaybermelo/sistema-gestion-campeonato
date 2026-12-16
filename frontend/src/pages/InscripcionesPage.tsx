@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Banknote, Search, Pencil, Smartphone, Trash2, Wallet } from 'lucide-react'
+import { Banknote, FileText, Search, Pencil, Smartphone, Trash2, Wallet } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { api, errorToast, fmtFecha, fmtMoneda } from '../api/client'
@@ -52,6 +53,7 @@ export default function InscripcionesPage() {
           Cada equipo paga la inscripción de su categoría. Registra cada abono con su medio de pago y el sistema calcula cuánto queda por pagar.
           El valor se define en <b>Categorías</b>.
         </p>
+        <Link to={cat ? `/inscripciones/reporte?cat=${cat}` : '/inscripciones/reporte'} className="btn btn-sec mt-2"><FileText size={16} /> Reporte PDF</Link>
       </div>
 
       <div className="card grid gap-3 sm:grid-cols-4">

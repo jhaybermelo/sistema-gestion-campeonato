@@ -6,7 +6,7 @@ import { Encabezado, fechaLarga } from '../components/ProgramacionDias'
 import { METODO } from '../components/FormAbono'
 import type { Caja, Config } from '../types'
 
-/** Reporte de la caja para imprimir o guardar en PDF (administrador y ventas): resumen, detalle por día y fiados por cobrar. */
+/** Reporte de la caja para imprimir o guardar en PDF (administrador y ventas): resumen, detalle por día y fiados por cobrar. Solo caja menor. */
 export default function CajaReportePage() {
   const [params, setParams] = useSearchParams()
   const desde = params.get('desde') ?? ''
@@ -35,19 +35,16 @@ export default function CajaReportePage() {
         <button className="btn btn-pri ml-auto" onClick={() => window.print()}><Printer size={16} /> Imprimir / Guardar PDF</button>
       </div>
 
-      <Encabezado titulo={titulo} subtitulo={`Reporte de caja · ${rango}`} />
+      <Encabezado titulo={titulo} subtitulo={`Caja menor · ${rango}`} />
 
       <table className="mb-4 w-full border-collapse border-2 border-black text-sm">
-        <thead><tr className="font-extrabold uppercase"><th className={`${c} text-left`} colSpan={2}>Resumen general a la fecha</th></tr></thead>
+        <thead><tr className="font-extrabold uppercase"><th className={`${c} text-left`} colSpan={2}>Caja menor a la fecha</th></tr></thead>
         <tbody>
-          <tr><td className={c}>Inscripciones cobradas</td><td className={`${c} text-right`}>{fmtMoneda(r.inscripciones)}</td></tr>
-          <tr><td className={c}>Puntos de venta (pagado)</td><td className={`${c} text-right`}>{fmtMoneda(r.puntos_venta)}</td></tr>
           <tr><td className={c}>Ventas</td><td className={`${c} text-right`}>{fmtMoneda(r.ventas)}</td></tr>
           <tr><td className={c}>Gastos</td><td className={`${c} text-right`}>− {fmtMoneda(r.gastos)}</td></tr>
-          <tr className="font-extrabold"><td className={c}>Disponible (lo que va quedando)</td><td className={`${c} text-right`}>{fmtMoneda(r.disponible)}</td></tr>
+          <tr className="font-extrabold"><td className={c}>Lo que va quedando</td><td className={`${c} text-right`}>{fmtMoneda(r.disponible)}</td></tr>
           <tr><td className={c}>En efectivo</td><td className={`${c} text-right`}>{fmtMoneda(r.por_metodo.efectivo.disponible)}</td></tr>
           <tr><td className={c}>En Nequi</td><td className={`${c} text-right`}>{fmtMoneda(r.por_metodo.nequi.disponible)}</td></tr>
-          {r.debemos_proveedores > 0 && <tr><td className={c}>Debemos a proveedores (aún no se ha restado)</td><td className={`${c} text-right`}>{fmtMoneda(r.debemos_proveedores)}</td></tr>}
           {r.fiados_por_cobrar > 0 && <tr><td className={c}>Fiados por cobrar (aún no cuentan)</td><td className={`${c} text-right`}>{fmtMoneda(r.fiados_por_cobrar)}</td></tr>}
         </tbody>
       </table>
@@ -93,21 +90,6 @@ export default function CajaReportePage() {
         </table>
       ) : (
         <p className="py-6 text-center text-slate-500">No hay movimientos en este período.</p>
-      )}
-
-      {data.deudas.length > 0 && (
-        <>
-          <h2 className="mb-1 mt-4 text-sm font-extrabold uppercase">Deudas con proveedores</h2>
-          <table className="w-full break-inside-avoid border-collapse border-2 border-black text-xs sm:text-sm">
-            <thead><tr className="font-extrabold uppercase"><th className={`${c} text-left`}>Proveedor</th><th className={c}>Compra</th><th className={c}>Total</th><th className={c}>Abonado</th><th className={c}>Debemos</th></tr></thead>
-            <tbody>
-              {data.deudas.map((d) => (
-                <tr key={d.id}><td className={`${c} font-semibold`}>{d.proveedor}</td><td className={`${c} text-center`}>{fmtFecha(d.fecha)}</td><td className={`${c} text-right`}>{fmtMoneda(d.total)}</td><td className={`${c} text-right`}>{fmtMoneda(d.abonado)}</td><td className={`${c} text-right font-bold`}>{fmtMoneda(d.saldo)}</td></tr>
-              ))}
-            </tbody>
-            <tfoot><tr className="font-extrabold"><td className={c} colSpan={4}>Total que debemos</td><td className={`${c} text-right`}>{fmtMoneda(r.debemos_proveedores)}</td></tr></tfoot>
-          </table>
-        </>
       )}
 
       {pendientes.length > 0 && (

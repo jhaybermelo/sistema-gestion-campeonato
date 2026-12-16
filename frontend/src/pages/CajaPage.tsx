@@ -5,6 +5,7 @@ import { Banknote, Check, FileText, Smartphone, Trash2, Truck, Undo2 } from 'luc
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { api, errorToast, fmtMoneda } from '../api/client'
+import { useAuth } from '../auth'
 import { fechaLarga } from '../components/ProgramacionDias'
 import { hoy, METODO } from '../components/FormAbono'
 import type { Caja, Movimiento } from '../types'
@@ -14,6 +15,7 @@ type Tipo = Movimiento['tipo']
 /** Administrador y ventas: ventas y gastos de cada día, con lo que va quedando. */
 export default function CajaPage() {
   const qc = useQueryClient()
+  const { esAdmin } = useAuth()
   const [tipo, setTipo] = useState<Tipo>('venta')
   const [fecha, setFecha] = useState(hoy())
   const [concepto, setConcepto] = useState('')
@@ -68,14 +70,12 @@ export default function CajaPage() {
 
       {r && (
         <div className="card space-y-3">
-          <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
-            <div><div className="text-xs text-slate-500">Inscripciones</div><div className="text-lg font-extrabold">{fmtMoneda(r.inscripciones)}</div></div>
-            <div><div className="text-xs text-slate-500">Puntos de venta</div><div className="text-lg font-extrabold">{fmtMoneda(r.puntos_venta)}</div></div>
+          <div className="grid grid-cols-2 gap-3 text-center">
             <div><div className="text-xs text-slate-500">Ventas</div><div className="text-lg font-extrabold text-emerald-700">{fmtMoneda(r.ventas)}</div></div>
             <div><div className="text-xs text-slate-500">Gastos</div><div className="text-lg font-extrabold text-red-600">− {fmtMoneda(r.gastos)}</div></div>
           </div>
           <div className="rounded-xl bg-slate-900 p-3 text-center text-white">
-            <div className="text-xs tracking-widest text-emerald-300">LO QUE VA QUEDANDO</div>
+            <div className="text-xs tracking-widest text-emerald-300">CAJA MENOR</div>
             <div className={clsx('text-3xl font-extrabold tabular-nums', r.disponible < 0 && 'text-red-400')}>{fmtMoneda(r.disponible)}</div>
             <div className="mt-1 flex flex-wrap justify-center gap-x-4 text-xs text-slate-300">
               <span>Efectivo {fmtMoneda(r.por_metodo.efectivo.disponible)}</span>
@@ -88,7 +88,13 @@ export default function CajaPage() {
           {r.debemos_proveedores > 0 && (
             <p className="text-center text-sm text-red-600">Debemos a proveedores: <b>{fmtMoneda(r.debemos_proveedores)}</b> · <Link to="/compras" className="underline">ver compras</Link></p>
           )}
-          <p className="text-center text-[11px] text-slate-400">Inscripciones + puntos de venta + ventas − gastos, según lo registrado.</p>
+          <p className="text-center text-[11px] text-slate-400">Ventas − gastos, según lo registrado.</p>
+          {esAdmin && (
+            <p className="border-t border-slate-100 pt-2 text-center text-sm text-slate-600">
+              Total general: <b>{fmtMoneda(r.total_general)}</b> (efectivo {fmtMoneda(r.por_metodo.efectivo.general)} · Nequi {fmtMoneda(r.por_metodo.nequi.general)})
+              <span className="block text-[11px] text-slate-400">Caja menor + <Link to="/inscripciones" className="underline">inscripciones</Link> {fmtMoneda(r.inscripciones)} + <Link to="/puntos-venta" className="underline">puntos de venta</Link> {fmtMoneda(r.puntos_venta)}</span>
+            </p>
+          )}
         </div>
       )}
 

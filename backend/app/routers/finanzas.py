@@ -208,7 +208,8 @@ async def caja(db: AsyncSession = Depends(get_db)):
         p = sum(a.monto for a in puntos if a.metodo == metodo)
         v = sum(m.monto for m in movs if (e := _entra(m)) and e[1] == "venta" and m.metodo == metodo)
         g = sum(m.monto for m in movs if m.tipo == "gasto" and m.metodo == metodo) + sum(p["monto"] for p in pagos if p["metodo"] == metodo)
-        return {"ingresos": i + p + v, "gastos": g, "disponible": i + p + v - g}
+        # La caja menor es solo ventas menos gastos: inscripciones y puntos de venta se llevan aparte.
+        return {"ingresos": v, "gastos": g, "disponible": v - g, "general": i + p + v - g}
 
     ing_i, ing_p = sum(a.monto for a in inscr), sum(a.monto for a in puntos)
     return {
@@ -220,7 +221,8 @@ async def caja(db: AsyncSession = Depends(get_db)):
             "inscripciones": ing_i, "puntos_venta": ing_p, "ventas": ventas, "gastos": gastos,
             "fiados_por_cobrar": por_cobrar,
             "debemos_proveedores": sum(c["saldo"] for c in provee),
-            "disponible": ing_i + ing_p + ventas - gastos,
+            "disponible": ventas - gastos,  # caja menor
+            "total_general": ing_i + ing_p + ventas - gastos,  # todo el dinero; solo informativo en pantalla
             "por_metodo": {m: por(m) for m in METODOS},
         },
     }

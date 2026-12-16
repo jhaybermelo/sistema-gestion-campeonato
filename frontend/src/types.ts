@@ -140,8 +140,9 @@ export interface Caja {
     gastos: number
     fiados_por_cobrar: number
     debemos_proveedores: number
-    disponible: number
-    por_metodo: Record<'nequi' | 'efectivo', { ingresos: number; gastos: number; disponible: number }>
+    disponible: number // caja menor: ventas - gastos
+    total_general: number // con inscripciones y puntos de venta
+    por_metodo: Record<'nequi' | 'efectivo', { ingresos: number; gastos: number; disponible: number; general: number }>
   }
 }
 

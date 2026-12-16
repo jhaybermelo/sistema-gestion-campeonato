@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Banknote, Pencil, Plus, Search, Smartphone, Trash2, Wallet } from 'lucide-react'
+import { Banknote, FileText, Pencil, Plus, Search, Smartphone, Trash2, Wallet } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { api, errorToast, fmtFecha, fmtMoneda } from '../api/client'
@@ -70,6 +71,7 @@ export default function PuntosVentaPage() {
         <div>
           <h2 className="text-xl font-bold">Puntos de venta</h2>
           <p className="text-sm text-slate-500">Los puestos que venden durante el campeonato también pagan. Registra cada punto con el valor acordado y sus abonos (Nequi o efectivo).</p>
+          <Link to="/puntos-venta/reporte" className="btn btn-sec mt-2"><FileText size={16} /> Reporte PDF</Link>
         </div>
         <button className="btn btn-pri" onClick={() => (verForm ? limpiar() : setVerForm(true))}><Plus size={16} /> {verForm ? 'Cerrar' : 'Nuevo punto de venta'}</button>
       </div>

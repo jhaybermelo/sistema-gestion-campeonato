@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Banknote, Pencil, Plus, Smartphone, Trash2, Wallet, X } from 'lucide-react'
+import { Banknote, FileText, Pencil, Plus, Smartphone, Trash2, Wallet, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { api, errorToast, fmtFecha, fmtMoneda } from '../api/client'
@@ -71,6 +72,7 @@ export default function ComprasPage() {
         <div>
           <h2 className="text-xl font-bold">Compras a proveedores</h2>
           <p className="text-sm text-slate-500">Lo que compramos para vender. Solo lo que se abona sale de la caja; el resto queda como deuda.</p>
+          <Link to="/compras/reporte" className="btn btn-sec mt-2"><FileText size={16} /> Reporte PDF</Link>
         </div>
         <button className="btn btn-pri" onClick={() => (verForm ? limpiar() : setVerForm(true))}><Plus size={16} /> {verForm ? 'Cerrar' : 'Nueva compra'}</button>
       </div>
