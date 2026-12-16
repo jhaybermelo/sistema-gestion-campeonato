@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import clsx from 'clsx'
 import { api, errorToast, fmtFecha, fmtMoneda } from '../api/client'
 import FormAbono, { METODO } from '../components/FormAbono'
+import GastosFondo from '../components/GastosFondo'
 import type { PuntoVenta, PuntosVenta } from '../types'
 
 type Filtro = 'todos' | 'pendientes' | 'pagados'
@@ -100,6 +101,8 @@ export default function PuntosVentaPage() {
         </div>
         <div className="card !p-3"><div className="text-xs text-slate-500">Por cobrar</div><div className="text-lg font-extrabold text-red-600 sm:text-2xl">{fmtMoneda(data?.total_saldo ?? 0)}</div></div>
       </div>
+
+      {data && <GastosFondo fondo="puntos" recaudado={data.total_abonado} porMetodo={data.por_metodo} />}
 
       <div className="card grid gap-3 sm:grid-cols-3">
         <div>

@@ -167,6 +167,8 @@ class Movimiento(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     fecha: Mapped[date] = mapped_column(Date, index=True)
     tipo: Mapped[str] = mapped_column(String(10))  # venta | gasto | fiado
+    # De qué dinero es: "menor" (caja diaria) | "inscripciones" | "puntos" (estos dos solo llevan gastos)
+    fondo: Mapped[str] = mapped_column(String(15), default="menor")
     concepto: Mapped[str] = mapped_column(String(150))
     persona: Mapped[str] = mapped_column(String(100), default="")  # fiado: a nombre de quién
     cantidad: Mapped[int] = mapped_column(Integer, default=1)

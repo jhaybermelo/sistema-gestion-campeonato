@@ -7,6 +7,7 @@ import clsx from 'clsx'
 import { api, errorToast, fmtFecha, fmtMoneda } from '../api/client'
 import { useCategorias } from '../api/hooks'
 import FormAbono, { METODO } from '../components/FormAbono'
+import GastosFondo from '../components/GastosFondo'
 import type { Abono, InscripcionEquipo, Inscripciones } from '../types'
 import { useFiltroUrl } from '../filtroUrl'
 
@@ -89,6 +90,8 @@ export default function InscripcionesPage() {
         </div>
         <div className="card !p-3"><div className="text-xs text-slate-500">Por cobrar</div><div className="text-lg font-extrabold text-red-600 sm:text-2xl">{fmtMoneda(sumar('saldo'))}</div></div>
       </div>
+
+      {data && <GastosFondo fondo="inscripciones" recaudado={data.total_abonado} porMetodo={data.por_metodo} />}
 
       {isLoading && <p className="text-slate-500">Cargando…</p>}
       {!isLoading && equipos.length === 0 && <div className="card py-10 text-center text-slate-500">No hay equipos con estos filtros.</div>}

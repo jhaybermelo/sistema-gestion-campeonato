@@ -142,6 +142,7 @@ class CompraIn(In):
 class MovimientoIn(In):
     fecha: date | None = None  # por defecto, hoy
     tipo: Literal["venta", "gasto", "fiado"]
+    fondo: Literal["menor", "inscripciones", "puntos"] = "menor"
     concepto: str = Field(min_length=1, max_length=150)
     persona: str = Field(default="", max_length=100)  # obligatorio si es fiado
     cantidad: int = Field(default=1, ge=1, le=100_000)

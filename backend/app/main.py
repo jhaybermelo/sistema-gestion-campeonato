@@ -38,6 +38,7 @@ def _migrar(conn):
             ("saque_inicial_id", "INTEGER"),
         ],
         "movimientos": [
+            ("fondo", "VARCHAR(15) NOT NULL DEFAULT 'menor'"),
             ("persona", "VARCHAR(100) NOT NULL DEFAULT ''"),
             ("cantidad", "INTEGER NOT NULL DEFAULT 1"),
             ("valor_unitario", "INTEGER NOT NULL DEFAULT 0"),

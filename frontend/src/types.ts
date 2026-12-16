@@ -97,6 +97,12 @@ export interface Movimiento {
   registrado_por: string
 }
 
+export interface GastosDeFondo {
+  gastos: Movimiento[]
+  total: number
+  por_metodo: { nequi: number; efectivo: number }
+}
+
 export interface Compra {
   abonos: (Abono & { soporte: boolean })[]
   id: number
@@ -141,6 +147,7 @@ export interface Caja {
     fiados_por_cobrar: number
     debemos_proveedores: number
     disponible: number // caja menor: ventas - gastos
+    gastos_fondos: number // gastado de inscripciones y puntos de venta
     total_general: number // con inscripciones y puntos de venta
     por_metodo: Record<'nequi' | 'efectivo', { ingresos: number; gastos: number; disponible: number; general: number }>
   }

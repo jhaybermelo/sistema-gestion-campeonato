@@ -2,9 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { Printer } from 'lucide-react'
 import { api, fmtFecha, fmtMoneda } from '../api/client'
 import { METODO } from '../components/FormAbono'
+import { useGastosFondo } from '../components/GastosFondo'
 import { Encabezado } from '../components/ProgramacionDias'
 import { useFiltroUrl } from '../filtroUrl'
-import type { Compras, Config, Inscripciones, PuntosVenta } from '../types'
+import type { Compras, Config, GastosDeFondo, Inscripciones, PuntosVenta } from '../types'
 
 /** Reportes de dinero para imprimir o guardar en PDF, uno por cada cosa (administrador y ventas). La caja menor va aparte. */
 
@@ -26,6 +27,32 @@ function Hoja({ subtitulo, children }: { subtitulo: string; children: React.Reac
   )
 }
 
+function Gastos({ datos, recaudado }: { datos: GastosDeFondo; recaudado: number }) {
+  return (
+    <>
+      {datos.gastos.length > 0 && (
+        <section className="mb-4">
+          <h2 className="mb-1 text-sm font-extrabold uppercase">En qué se gastó</h2>
+          <table className={TABLA}>
+            <thead><tr className="font-extrabold uppercase"><th className={C}>Fecha</th><th className={`${C} text-left`}>Concepto</th><th className={C}>Medio</th><th className={C}>Valor</th></tr></thead>
+            <tbody>
+              {[...datos.gastos].reverse().map((g) => (
+                <tr key={g.id} className="break-inside-avoid">
+                  <td className={`${C} text-center`}>{fmtFecha(g.fecha)}</td>
+                  <td className={C}>{g.concepto}{g.cantidad > 1 && g.valor_unitario > 0 && ` (${g.cantidad} × ${fmtMoneda(g.valor_unitario)})`}</td>
+                  <td className={`${C} text-center`}>{METODO[g.metodo]}</td>
+                  <td className={N}>{fmtMoneda(g.monto)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+      <Totales filas={[['Recaudado', recaudado], ['Gastado', datos.total], ['Queda', recaudado - datos.total]]} />
+    </>
+  )
+}
+
 function Totales({ filas }: { filas: [string, number][] }) {
   return (
     <table className={`${TABLA} mb-4 break-inside-avoid`}>
@@ -40,8 +67,9 @@ const cargando = (error: boolean) => <p className="p-6">{error ? 'No se pudo car
 
 export function InscripcionesReportePage() {
   const [cat] = useFiltroUrl('cat')
+  const { data: gastos } = useGastosFondo('inscripciones')
   const { data, isError } = useQuery({ queryKey: ['inscripciones'], queryFn: async () => (await api.get<Inscripciones>('/inscripciones')).data })
-  if (!data) return cargando(isError)
+  if (!data || !gastos) return cargando(isError)
 
   const equipos = data.equipos.filter((e) => !cat || String(e.categoria_id) === cat)
   const categorias = [...new Set(equipos.map((e) => e.categoria ?? 'Sin categoría'))]
@@ -68,13 +96,15 @@ export function InscripcionesReportePage() {
         )
       })}
       <Totales filas={[['Total recaudado', suma(equipos, 'abonado')], ['En efectivo', porMetodo('efectivo')], ['En Nequi', porMetodo('nequi')], ['Por cobrar', suma(equipos, 'saldo')]]} />
+      {!cat && <Gastos datos={gastos} recaudado={data.total_abonado} />}
     </Hoja>
   )
 }
 
 export function PuntosVentaReportePage() {
+  const { data: gastos } = useGastosFondo('puntos')
   const { data, isError } = useQuery({ queryKey: ['puntos-venta'], queryFn: async () => (await api.get<PuntosVenta>('/puntos-venta')).data })
-  if (!data) return cargando(isError)
+  if (!data || !gastos) return cargando(isError)
   const puntos = data.puntos.filter((p) => p.activo || p.abonado > 0)
 
   return (
@@ -91,6 +121,7 @@ export function PuntosVentaReportePage() {
         </tbody>
       </table>
       <Totales filas={[['Total recaudado', data.total_abonado], ['En efectivo', data.por_metodo.efectivo], ['En Nequi', data.por_metodo.nequi], ['Por cobrar', data.total_saldo]]} />
+      <Gastos datos={gastos} recaudado={data.total_abonado} />
     </Hoja>
   )
 }

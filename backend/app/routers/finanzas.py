@@ -1,6 +1,7 @@
 """Dinero del campeonato (administrador y rol ventas): puntos de venta con su cuota y abonos, y la caja diaria
 con las ventas y los gastos de cada día."""
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
@@ -172,7 +173,9 @@ def _entra(m: Movimiento) -> tuple[date, str] | None:
 
 @router.get("/caja")
 async def caja(db: AsyncSession = Depends(get_db)):
-    movs = list((await db.execute(select(Movimiento).order_by(Movimiento.fecha, Movimiento.id))).scalars())
+    todos = list((await db.execute(select(Movimiento).order_by(Movimiento.fecha, Movimiento.id))).scalars())
+    movs = [m for m in todos if m.fondo == "menor"]
+    de_fondos = [m for m in todos if m.fondo != "menor"]  # gastos de inscripciones y de puntos de venta
     por_dia: dict[date, list[dict]] = {}
     ventas_d: dict[date, int] = {}
     gastos_d: dict[date, int] = {}
@@ -209,7 +212,7 @@ async def caja(db: AsyncSession = Depends(get_db)):
         v = sum(m.monto for m in movs if (e := _entra(m)) and e[1] == "venta" and m.metodo == metodo)
         g = sum(m.monto for m in movs if m.tipo == "gasto" and m.metodo == metodo) + sum(p["monto"] for p in pagos if p["metodo"] == metodo)
         # La caja menor es solo ventas menos gastos: inscripciones y puntos de venta se llevan aparte.
-        return {"ingresos": v, "gastos": g, "disponible": v - g, "general": i + p + v - g}
+        return {"ingresos": v, "gastos": g, "disponible": v - g, "general": i + p + v - g - sum(m.monto for m in de_fondos if m.metodo == metodo)}
 
     ing_i, ing_p = sum(a.monto for a in inscr), sum(a.monto for a in puntos)
     return {
@@ -222,15 +225,31 @@ async def caja(db: AsyncSession = Depends(get_db)):
             "fiados_por_cobrar": por_cobrar,
             "debemos_proveedores": sum(c["saldo"] for c in provee),
             "disponible": ventas - gastos,  # caja menor
-            "total_general": ing_i + ing_p + ventas - gastos,  # todo el dinero; solo informativo en pantalla
+            "gastos_fondos": sum(m.monto for m in de_fondos),
+            "total_general": ing_i + ing_p + ventas - gastos - sum(m.monto for m in de_fondos),  # todo el dinero; solo informativo en pantalla
             "por_metodo": {m: por(m) for m in METODOS},
         },
+    }
+
+
+@router.get("/gastos")
+async def gastos_de_fondo(fondo: Literal["inscripciones", "puntos"], db: AsyncSession = Depends(get_db)):
+    """Gastos hechos con el dinero de las inscripciones o de los puntos de venta (se borran como los de la caja)."""
+    filas = list((await db.execute(
+        select(Movimiento).where(Movimiento.fondo == fondo).order_by(Movimiento.fecha.desc(), Movimiento.id.desc())
+    )).scalars())
+    return {
+        "gastos": [_mov(m) for m in filas],
+        "total": sum(m.monto for m in filas),
+        "por_metodo": {x: sum(m.monto for m in filas if m.metodo == x) for x in METODOS},
     }
 
 
 @router.post("/caja", status_code=201)
 async def registrar(data: MovimientoIn, db: AsyncSession = Depends(get_db), u: Usuario = Depends(finanzas)):
     persona = data.persona.strip()
+    if data.fondo != "menor" and data.tipo != "gasto":
+        raise HTTPException(400, "En inscripciones y puntos de venta solo se registran gastos")
     if data.tipo == "fiado" and not persona:
         raise HTTPException(400, "Indica a nombre de quién queda el fiado")
     total = data.cantidad * data.valor_unitario if data.valor_unitario else data.monto
@@ -238,7 +257,7 @@ async def registrar(data: MovimientoIn, db: AsyncSession = Depends(get_db), u: U
         raise HTTPException(400, "Indica el valor")
     if total > 1_000_000_000:
         raise HTTPException(400, "El total es demasiado grande")
-    m = Movimiento(fecha=data.fecha or date.today(), tipo=data.tipo, concepto=data.concepto.strip(), persona=persona if data.tipo == "fiado" else "",
+    m = Movimiento(fecha=data.fecha or date.today(), fondo=data.fondo, tipo=data.tipo, concepto=data.concepto.strip(), persona=persona if data.tipo == "fiado" else "",
                    cantidad=data.cantidad, valor_unitario=data.valor_unitario, monto=total, metodo=data.metodo, registrado_por=u.usuario)
     db.add(m)
     await db.commit()
