@@ -201,6 +201,12 @@ function PanelEquipo({ p, lado, activo, lectura, tmUsado, onTiempoMuerto, onEven
           Faltas {p.periodo}º T: {faltas}/{p.limite_faltas}
           {faltas > p.limite_faltas ? ' · sin barrera 🚫' : limite ? ' · la próxima: sin barrera ⚠' : ''}
         </div>
+        {/* En el celular el tiempo muerto va arriba: al final de la planilla queda muy abajo */}
+        {!lectura && !editando && (
+          <button disabled={!activo || tmUsado} className="btn btn-sec w-full !py-2.5 sm:!hidden" onClick={onTiempoMuerto}>
+            ⏱ Tiempo muerto{tmUsado ? ' (usado)' : ''}
+          </button>
+        )}
       </div>
 
       <div className="space-y-1">
@@ -250,7 +256,7 @@ function PanelEquipo({ p, lado, activo, lectura, tmUsado, onTiempoMuerto, onEven
           </button>
         )}
         {!editando && (
-          <button disabled={!activo || tmUsado} className="btn btn-sec !py-2.5 sm:!py-1.5" onClick={onTiempoMuerto}>
+          <button disabled={!activo || tmUsado} className="btn btn-sec !hidden sm:!inline-flex sm:!py-1.5" onClick={onTiempoMuerto}>
             ⏱ Tiempo muerto{tmUsado ? ' (usado)' : ''}
           </button>
         )}

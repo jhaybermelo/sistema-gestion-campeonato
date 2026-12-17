@@ -60,7 +60,7 @@ await page.getByText('FUERA', { exact: true }).first().waitFor()
 ok(await falta.isDisabled(), 'el jugador queda FUERA: sus botones se deshabilitan')
 ok(await page.getByText('Tarjeta azul').count() > 0 && await page.getByText('(5.ª falta personal)').count() > 0, 'la lista de eventos muestra la tarjeta azul "(5.ª falta personal)"')
 const filaAzul = page.locator('div.flex.flex-wrap', { hasText: 'Tarjeta azul' }).filter({ hasText: '5.ª falta personal' }).first()
-ok((await filaAzul.getByTitle('Eliminar evento').count()) === 0, 'la azul automática no tiene botón de eliminar')
+ok((await filaAzul.getByTitle('Eliminar evento').count()) === 1, 'la azul automática se puede eliminar')
 
 // ---------- faltas del equipo: 5 y la 6.ª sin barrera ----------
 await page.getByText(/la próxima: sin barrera/).first().waitFor()
