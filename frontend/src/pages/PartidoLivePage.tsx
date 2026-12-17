@@ -140,7 +140,7 @@ function FormJugador({ lado, onAdd, onClose }: { lado: LadoPartido; onAdd: (d: o
   const [anio, setAnio] = useState('')
   return (
     <form
-      className="mt-2 flex flex-wrap items-end gap-2 rounded-lg bg-amber-50 p-2"
+      className="mb-3 flex flex-wrap items-end gap-2 rounded-lg bg-amber-50 p-2"
       onSubmit={(e) => {
         e.preventDefault()
         if (nombre && (!lado.limita_anio || anio)) { onAdd({ equipo_id: lado.id, ...(numero !== '' ? { numero: Number(numero) } : {}), nombre, documento, anio_nacimiento: anio ? Number(anio) : null }); onClose() }
@@ -201,13 +201,28 @@ function PanelEquipo({ p, lado, activo, lectura, tmUsado, onTiempoMuerto, onEven
           Faltas {p.periodo}º T: {faltas}/{p.limite_faltas}
           {faltas > p.limite_faltas ? ' · sin barrera 🚫' : limite ? ' · la próxima: sin barrera ⚠' : ''}
         </div>
-        {/* En el celular el tiempo muerto va arriba: al final de la planilla queda muy abajo */}
-        {!lectura && !editando && (
-          <button disabled={!activo || tmUsado} className="btn btn-sec w-full !py-2.5 sm:!hidden" onClick={onTiempoMuerto}>
+      </div>
+
+      {!lectura && <div className="mb-3 flex flex-wrap gap-2">
+        {!editando && (
+          <button disabled={!activo} className="btn btn-sec !py-2.5 sm:!py-1.5" onClick={() => onEvento('falta', lado.id, null)}>
+            + Falta del equipo
+          </button>
+        )}
+        {!editando && (
+          <button disabled={!activo || tmUsado} className="btn btn-sec !py-2.5 sm:!py-1.5" onClick={onTiempoMuerto}>
             ⏱ Tiempo muerto{tmUsado ? ' (usado)' : ''}
           </button>
         )}
-      </div>
+        <button className="btn btn-sec !py-2.5 sm:!py-1.5" onClick={() => setEditando(!editando)}>
+          <Users size={14} /> {editando ? 'Listo' : 'Editar planilla'}
+        </button>
+        {editando && (
+          <button className="btn btn-sec !py-2.5 sm:!py-1.5" onClick={() => setNuevo(true)}><UserPlus size={14} /> Jugador nuevo</button>
+        )}
+      </div>}
+      {editando && <p className="mb-3 text-xs text-slate-500">Marca solo a los jugadores que asistieron al partido. Para corregir un nombre, escríbelo y sal de la casilla.</p>}
+      {nuevo && <FormJugador lado={lado} onAdd={onAgregar} onClose={() => setNuevo(false)} />}
 
       <div className="space-y-1">
         {lista.map((j) => (
@@ -249,26 +264,6 @@ function PanelEquipo({ p, lado, activo, lectura, tmUsado, onTiempoMuerto, onEven
         )}
       </div>
 
-      {!lectura && <div className="mt-3 flex flex-wrap gap-2">
-        {!editando && (
-          <button disabled={!activo} className="btn btn-sec !py-2.5 sm:!py-1.5" onClick={() => onEvento('falta', lado.id, null)}>
-            + Falta del equipo
-          </button>
-        )}
-        {!editando && (
-          <button disabled={!activo || tmUsado} className="btn btn-sec !hidden sm:!inline-flex sm:!py-1.5" onClick={onTiempoMuerto}>
-            ⏱ Tiempo muerto{tmUsado ? ' (usado)' : ''}
-          </button>
-        )}
-        <button className="btn btn-sec !py-2.5 sm:!py-1.5" onClick={() => setEditando(!editando)}>
-          <Users size={14} /> {editando ? 'Listo' : 'Editar planilla'}
-        </button>
-        {editando && (
-          <button className="btn btn-sec !py-2.5 sm:!py-1.5" onClick={() => setNuevo(true)}><UserPlus size={14} /> Jugador nuevo</button>
-        )}
-      </div>}
-      {editando && <p className="mt-1 text-xs text-slate-500">Marca solo a los jugadores que asistieron al partido. Para corregir un nombre, escríbelo y sal de la casilla.</p>}
-      {nuevo && <FormJugador lado={lado} onAdd={onAgregar} onClose={() => setNuevo(false)} />}
     </div>
   )
 }
