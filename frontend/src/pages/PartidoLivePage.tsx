@@ -175,8 +175,6 @@ interface PanelProps {
   lado: LadoPartido
   activo: boolean
   lectura: boolean // el delegado solo consulta
-  tmUsado: boolean // ya usó su tiempo muerto en este periodo
-  onTiempoMuerto: () => void
   onEvento: (tipo: TipoEvento, equipoId: number, j: JugadorPlanilla | null) => void
   onConvocar: (pjId: number, v: boolean) => void
   onNumero: (pjId: number, n: number) => void
@@ -184,7 +182,7 @@ interface PanelProps {
   onAgregar: (d: object) => void
 }
 
-function PanelEquipo({ p, lado, activo, lectura, tmUsado, onTiempoMuerto, onEvento, onConvocar, onNumero, onNombre, onAgregar }: PanelProps) {
+function PanelEquipo({ p, lado, activo, lectura, onEvento, onConvocar, onNumero, onNombre, onAgregar }: PanelProps) {
   const [editando, setEditando] = useState(false)
   const [nuevo, setNuevo] = useState(false)
   const faltas = lado.faltas[String(p.periodo)] ?? 0
@@ -207,11 +205,6 @@ function PanelEquipo({ p, lado, activo, lectura, tmUsado, onTiempoMuerto, onEven
         {!editando && (
           <button disabled={!activo} className="btn btn-sec !py-2.5 sm:!py-1.5" onClick={() => onEvento('falta', lado.id, null)}>
             + Falta del equipo
-          </button>
-        )}
-        {!editando && (
-          <button disabled={!activo || tmUsado} className="btn btn-sec !py-2.5 sm:!py-1.5" onClick={onTiempoMuerto}>
-            ⏱ Tiempo muerto{tmUsado ? ' (usado)' : ''}
           </button>
         )}
         <button className="btn btn-sec !py-2.5 sm:!py-1.5" onClick={() => setEditando(!editando)}>
@@ -489,9 +482,25 @@ export default function PartidoLivePage() {
       {/* Marcador y cronómetro */}
       <div className="rounded-2xl bg-slate-900 p-4 text-white shadow-lg sm:p-6">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center sm:gap-6">
-          <div className="text-lg font-bold sm:text-2xl">{p.local.nombre}</div>
-          <div className="text-5xl font-extrabold tabular-nums sm:text-7xl">{p.goles_local} - {p.goles_visitante}</div>
-          <div className="text-lg font-bold sm:text-2xl">{p.visitante.nombre}</div>
+          {[p.local, p.visitante].map((l, i) => {
+            const usado = !!l.tiempos_muertos[String(p.periodo)]
+            const tm = (
+              <div className="mt-1.5 flex justify-center">
+                {puedeOperar && enJuego ? (
+                  <button className="whitespace-nowrap rounded-md bg-sky-400/20 px-2 py-1 text-[11px] sm:px-2.5 sm:text-xs font-bold text-sky-200 ring-1 ring-sky-400/40 transition active:scale-95 disabled:opacity-40"
+                    disabled={usado || pendiente} onClick={() => registrar('tiempo_muerto', l.id, null)}>
+                    ⏱ <span className="sm:hidden">{usado ? 'Usado' : 'T.M.'}</span><span className="hidden sm:inline">Tiempo muerto{usado ? ' (usado)' : ''}</span>
+                  </button>
+                ) : enJuego ? (
+                  <span className="text-xs text-slate-400">⏱ Tiempo muerto: {usado ? 'usado' : 'disponible'}</span>
+                ) : null}
+              </div>
+            )
+            const marcador = <div className="whitespace-nowrap text-4xl font-extrabold tabular-nums min-[400px]:text-5xl sm:text-7xl">{p.goles_local} - {p.goles_visitante}</div>
+            return i === 0
+              ? [<div key={l.id} className="min-w-0 self-start"><div className="text-sm font-bold leading-tight [overflow-wrap:anywhere] min-[400px]:text-lg sm:text-2xl">{l.nombre}</div>{tm}</div>, <div key="m" className="self-center">{marcador}</div>]
+              : <div key={l.id} className="min-w-0 self-start"><div className="text-sm font-bold leading-tight [overflow-wrap:anywhere] min-[400px]:text-lg sm:text-2xl">{l.nombre}</div>{tm}</div>
+          })}
         </div>
         {p.w_ganador_id && (
           <div className="mt-2 flex flex-wrap items-center justify-center gap-2 text-center text-sm font-semibold text-amber-300">
@@ -619,7 +628,6 @@ export default function PartidoLivePage() {
         {[p.local, p.visitante].map((l) => (
           <PanelEquipo
             key={l.id} p={p} lado={l} activo={enJuego && puedeOperar} lectura={!puedeOperar}
-            tmUsado={!!l.tiempos_muertos[String(p.periodo)]} onTiempoMuerto={() => registrar('tiempo_muerto', l.id, null)}
             onEvento={registrar}
             onConvocar={(pjId, v) => convocar.mutate({ pjId, v })}
             onNumero={(pjId, n) => numerar.mutate({ pjId, n })}
