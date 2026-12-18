@@ -3,14 +3,14 @@ con las ventas y los gastos de cada día."""
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.deps import finanzas
-from app.models import Abono, AbonoPunto, Movimiento, PuntoVenta, Usuario
-from app.routers.compras import compras
+from app.models import Abono, AbonoPunto, Movimiento, PuntoVenta, SoporteMovimiento, Usuario
+from app.routers.compras import MAX_SOPORTE, _tipo_soporte, compras
 from app.schemas import AbonoIn, MovimientoIn, PagoFiadoIn, PuntoVentaIn
 
 router = APIRouter(tags=["finanzas"], dependencies=[Depends(finanzas)])
@@ -146,12 +146,16 @@ async def quitar_abono_punto(abono_id: int, db: AsyncSession = Depends(get_db)):
 # Un fiado es una venta a crédito a nombre de alguien: no cuenta en caja hasta que paga; al pagar entra como venta
 # en la fecha y con el medio de pago con que pagó.
 
-def _mov(m: Movimiento, cobro: bool = False) -> dict:
+async def _con_soporte(db: AsyncSession) -> set[int]:
+    return set((await db.execute(select(SoporteMovimiento.movimiento_id))).scalars())
+
+
+def _mov(m: Movimiento, cobro: bool = False, con: set[int] | frozenset = frozenset()) -> dict:
     return {
         "id": m.id, "fecha": m.fecha.isoformat(), "tipo": m.tipo, "concepto": m.concepto, "persona": m.persona,
         "cantidad": m.cantidad, "valor_unitario": m.valor_unitario, "monto": m.monto, "metodo": m.metodo, "pagado": m.pagado,
         "fecha_pago": m.fecha_pago.isoformat() if m.fecha_pago else None,
-        "cobro": cobro, "compra": False, "registrado_por": m.registrado_por,
+        "cobro": cobro, "compra": False, "registrado_por": m.registrado_por, "soporte": m.id in con,
     }
 
 
@@ -160,7 +164,7 @@ def _pago_compra(c: dict, a: dict) -> dict:
     return {
         "id": a["id"], "fecha": a["fecha"], "tipo": "gasto", "concepto": f"Abono a {c['proveedor']}", "persona": "",
         "cantidad": 1, "valor_unitario": 0, "monto": a["monto"], "metodo": a["metodo"], "pagado": False,
-        "fecha_pago": None, "cobro": False, "compra": True, "registrado_por": a["registrado_por"],
+        "fecha_pago": None, "cobro": False, "compra": True, "registrado_por": a["registrado_por"], "soporte": a["soporte"],
     }
 
 
@@ -174,18 +178,19 @@ def _entra(m: Movimiento) -> tuple[date, str] | None:
 @router.get("/caja")
 async def caja(db: AsyncSession = Depends(get_db)):
     todos = list((await db.execute(select(Movimiento).order_by(Movimiento.fecha, Movimiento.id))).scalars())
+    con = await _con_soporte(db)
     movs = [m for m in todos if m.fondo == "menor"]
     de_fondos = [m for m in todos if m.fondo != "menor"]  # gastos de inscripciones y de puntos de venta
     por_dia: dict[date, list[dict]] = {}
     ventas_d: dict[date, int] = {}
     gastos_d: dict[date, int] = {}
     for m in movs:
-        por_dia.setdefault(m.fecha, []).append(_mov(m))
+        por_dia.setdefault(m.fecha, []).append(_mov(m, con=con))
         e = _entra(m)
         if e:
             (ventas_d if e[1] == "venta" else gastos_d)[e[0]] = (ventas_d if e[1] == "venta" else gastos_d).get(e[0], 0) + m.monto
         if m.tipo == "fiado" and m.pagado and m.fecha_pago and m.fecha_pago != m.fecha:
-            por_dia.setdefault(m.fecha_pago, []).append(_mov(m, cobro=True))  # aparece también el día que se cobró
+            por_dia.setdefault(m.fecha_pago, []).append(_mov(m, cobro=True, con=con))  # aparece también el día que se cobró
     provee = await compras(db)
     pagos = sorted((_pago_compra(c, a) for c in provee for a in c["abonos"]), key=lambda p: (p["fecha"], p["id"]))
     for pago in pagos:
@@ -219,7 +224,7 @@ async def caja(db: AsyncSession = Depends(get_db)):
         "dias": dias,
         "ventas": ventas, "gastos": gastos,
         "deudas": [{k: c[k] for k in ("id", "proveedor", "fecha", "total", "abonado", "saldo")} for c in provee if c["saldo"] > 0],
-        "fiados": [_mov(m) for m in sorted(fiados, key=lambda m: (m.pagado, m.fecha, m.id))],
+        "fiados": [_mov(m, con=con) for m in sorted(fiados, key=lambda m: (m.pagado, m.fecha, m.id))],
         "resumen": {
             "inscripciones": ing_i, "puntos_venta": ing_p, "ventas": ventas, "gastos": gastos,
             "fiados_por_cobrar": por_cobrar,
@@ -238,8 +243,9 @@ async def gastos_de_fondo(fondo: Literal["inscripciones", "puntos"], db: AsyncSe
     filas = list((await db.execute(
         select(Movimiento).where(Movimiento.fondo == fondo).order_by(Movimiento.fecha.desc(), Movimiento.id.desc())
     )).scalars())
+    con = await _con_soporte(db)
     return {
-        "gastos": [_mov(m) for m in filas],
+        "gastos": [_mov(m, con=con) for m in filas],
         "total": sum(m.monto for m in filas),
         "por_metodo": {x: sum(m.monto for m in filas if m.metodo == x) for x in METODOS},
     }
@@ -294,5 +300,47 @@ async def quitar(mov_id: int, db: AsyncSession = Depends(get_db)):
     m = await db.get(Movimiento, mov_id)
     if not m:
         raise HTTPException(404, "Movimiento no encontrado")
+    await db.execute(delete(SoporteMovimiento).where(SoporteMovimiento.movimiento_id == mov_id))
     await db.delete(m)
+    await db.commit()
+
+
+# Comprobantes de los gastos (foto o PDF, hasta 5 MB), como en los abonos a proveedores.
+async def _gasto(db: AsyncSession, mov_id: int) -> Movimiento:
+    m = await db.get(Movimiento, mov_id)
+    if not m or m.tipo != "gasto":
+        raise HTTPException(404, "Gasto no encontrado")
+    return m
+
+
+@router.put("/caja/{mov_id}/soporte", status_code=204)
+async def subir_soporte(mov_id: int, request: Request, db: AsyncSession = Depends(get_db)):
+    await _gasto(db, mov_id)
+    datos = bytearray()
+    async for trozo in request.stream():
+        datos += trozo
+        if len(datos) > MAX_SOPORTE:
+            raise HTTPException(413, "El archivo pesa más de 5 MB")
+    tipo = _tipo_soporte(bytes(datos))
+    if not tipo:
+        raise HTTPException(415, "El soporte debe ser una foto (JPG, PNG, WEBP) o un PDF")
+    s = await db.get(SoporteMovimiento, mov_id)
+    if s:
+        s.tipo, s.datos = tipo, bytes(datos)
+    else:
+        db.add(SoporteMovimiento(movimiento_id=mov_id, tipo=tipo, datos=bytes(datos)))
+    await db.commit()
+
+
+@router.get("/caja/{mov_id}/soporte")
+async def ver_soporte(mov_id: int, db: AsyncSession = Depends(get_db)):
+    s = await db.get(SoporteMovimiento, mov_id)
+    if not s:
+        raise HTTPException(404, "Este gasto no tiene soporte")
+    return Response(s.datos, media_type=s.tipo, headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
+
+
+@router.delete("/caja/{mov_id}/soporte", status_code=204)
+async def quitar_soporte(mov_id: int, db: AsyncSession = Depends(get_db)):
+    await db.execute(delete(SoporteMovimiento).where(SoporteMovimiento.movimiento_id == mov_id))
     await db.commit()

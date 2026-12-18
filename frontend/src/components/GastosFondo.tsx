@@ -6,6 +6,7 @@ import clsx from 'clsx'
 import { api, errorToast, fmtFecha, fmtMoneda } from '../api/client'
 import type { GastosDeFondo, Movimiento } from '../types'
 import { hoy, METODO } from './FormAbono'
+import Soporte, { ACEPTA, subirSoporte } from './Soporte'
 
 export type Fondo = 'inscripciones' | 'puntos'
 type PorMetodo = { nequi: number; efectivo: number }
@@ -23,11 +24,19 @@ export default function GastosFondo({ fondo, recaudado, porMetodo }: { fondo: Fo
   const [monto, setMonto] = useState('')
   const [fecha, setFecha] = useState(hoy())
   const [metodo, setMetodo] = useState<Movimiento['metodo']>('efectivo')
+  const [archivo, setArchivo] = useState<File | null>(null)
   const refrescar = () => { qc.invalidateQueries({ queryKey: ['gastos', fondo] }); qc.invalidateQueries({ queryKey: ['caja'] }) }
 
   const registrar = useMutation({
-    mutationFn: async () => (await api.post('/caja', { fondo, tipo: 'gasto', fecha, concepto, cantidad: Number(cantidad), valor_unitario: Number(monto), metodo })).data,
-    onSuccess: () => { refrescar(); toast.success('Gasto registrado'); setConcepto(''); setCantidad('1'); setMonto('') },
+    mutationFn: async () => {
+      const nuevo = (await api.post<{ id: number }>('/caja', { fondo, tipo: 'gasto', fecha, concepto, cantidad: Number(cantidad), valor_unitario: Number(monto), metodo })).data
+      if (archivo) {
+        await subirSoporte(`/caja/${nuevo.id}/soporte`, archivo)
+          .catch(() => toast.error('El gasto quedó registrado, pero el soporte no se subió. Súbelo desde el gasto.', { duration: 8000 }))
+      }
+      return nuevo
+    },
+    onSuccess: () => { refrescar(); toast.success('Gasto registrado'); setConcepto(''); setCantidad('1'); setMonto(''); setArchivo(null) },
     onError: errorToast,
   })
   const quitar = useMutation({
@@ -65,6 +74,10 @@ export default function GastosFondo({ fondo, recaudado, porMetodo }: { fondo: Fo
             <div><label className="lbl" htmlFor={id('monto')}>Valor unitario ($)</label><input id={id('monto')} className="input" type="number" min={1} step={1} inputMode="numeric" value={monto} onChange={(e) => setMonto(e.target.value)} /></div>
             <div><label className="lbl" htmlFor={id('fecha')}>Fecha</label><input id={id('fecha')} className="input" type="date" value={fecha} max={hoy()} onChange={(e) => setFecha(e.target.value)} /></div>
           </div>
+          <div>
+            <label className="lbl" htmlFor={id('soporte')}>Soporte (opcional): foto o PDF del comprobante</label>
+            <input key={archivo ? 'con' : 'sin'} id={id('soporte')} className="input" type="file" accept={ACEPTA} onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex gap-2" role="group" aria-label="Medio de pago del gasto">
               {(['efectivo', 'nequi'] as const).map((m) => (
@@ -87,6 +100,7 @@ export default function GastosFondo({ fondo, recaudado, porMetodo }: { fondo: Fo
             <span className="min-w-[120px] flex-1">{g.concepto}{g.cantidad > 1 && g.valor_unitario > 0 && <span className="block text-xs text-slate-500">{g.cantidad} × {fmtMoneda(g.valor_unitario)}</span>}</span>
             <span className="text-xs text-slate-500">{METODO[g.metodo]}</span>
             <span className="w-28 text-right font-semibold text-red-600">− {fmtMoneda(g.monto)}</span>
+            <Soporte de="gasto" url={`/caja/${g.id}/soporte`} tiene={g.soporte} alCambiar={refrescar} />
             <button className="btn btn-sec btn-icon" title="Eliminar gasto" aria-label={`Eliminar gasto ${g.concepto}`} disabled={quitar.isPending}
               onClick={() => confirm(`¿Eliminar el gasto «${g.concepto}» de ${fmtMoneda(g.monto)}?`) && quitar.mutate(g.id)}><Trash2 size={14} /></button>
           </div>

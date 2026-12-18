@@ -95,6 +95,7 @@ export interface Movimiento {
   cobro: boolean
   compra: boolean
   registrado_por: string
+  soporte: boolean
 }
 
 export interface GastosDeFondo {

@@ -8,6 +8,7 @@ import { api, errorToast, fmtMoneda } from '../api/client'
 import { useAuth } from '../auth'
 import { fechaLarga } from '../components/ProgramacionDias'
 import { hoy, METODO } from '../components/FormAbono'
+import Soporte, { ACEPTA, subirSoporte } from '../components/Soporte'
 import type { Caja, Movimiento } from '../types'
 
 type Tipo = Movimiento['tipo']
@@ -23,16 +24,24 @@ export default function CajaPage() {
   const [cantidad, setCantidad] = useState('1')
   const [metodo, setMetodo] = useState<Movimiento['metodo']>('efectivo')
   const [persona, setPersona] = useState('')
+  const [archivo, setArchivo] = useState<File | null>(null)
   const [dia, setDia] = useState('')
   const [verFiados, setVerFiados] = useState<'pendientes' | 'pagados'>('pendientes')
 
   const { data, isLoading } = useQuery({ queryKey: ['caja'], queryFn: async () => (await api.get<Caja>('/caja')).data })
   const registrar = useMutation({
-    mutationFn: async () => (await api.post('/caja', { fecha, tipo, concepto, cantidad: Number(cantidad), valor_unitario: Number(monto), metodo, persona })).data,
+    mutationFn: async () => {
+      const nuevo = (await api.post<{ id: number }>('/caja', { fecha, tipo, concepto, cantidad: Number(cantidad), valor_unitario: Number(monto), metodo, persona })).data
+      if (tipo === 'gasto' && archivo) {
+        await subirSoporte(`/caja/${nuevo.id}/soporte`, archivo)
+          .catch(() => toast.error('El gasto quedó registrado, pero el soporte no se subió. Súbelo desde el gasto.', { duration: 8000 }))
+      }
+      return nuevo
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['caja'] })
       toast.success(tipo === 'venta' ? 'Venta registrada' : tipo === 'gasto' ? 'Gasto registrado' : 'Fiado registrado')
-      setConcepto(''); setMonto(''); setCantidad('1'); setPersona('')
+      setConcepto(''); setMonto(''); setCantidad('1'); setPersona(''); setArchivo(null)
     },
     onError: errorToast,
   })
@@ -119,6 +128,12 @@ export default function CajaPage() {
         <p className="text-right text-sm font-semibold text-slate-700" aria-live="polite">
           {Number(cantidad) > 1 && Number(monto) > 0 ? `${cantidad} × ${fmtMoneda(Number(monto))} = ` : 'Total: '}<span className="text-base font-extrabold">{fmtMoneda(total)}</span>
         </p>
+        {tipo === 'gasto' && (
+          <div>
+            <label className="lbl" htmlFor="caja-soporte">Soporte (opcional): foto o PDF del comprobante</label>
+            <input key={archivo ? 'con' : 'sin'} id="caja-soporte" className="input" type="file" accept={ACEPTA} onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
+          </div>
+        )}
         {tipo === 'fiado' && (
           <div>
             <label className="lbl" htmlFor="caja-persona">A nombre de quién</label>
@@ -205,6 +220,9 @@ export default function CajaPage() {
                   <span className="min-w-[120px] flex-1">{m.concepto}{m.cantidad > 1 && m.valor_unitario > 0 && <span className="block text-xs text-slate-500">{m.cantidad} × {fmtMoneda(m.valor_unitario)}</span>}{m.tipo === 'fiado' && <span className="block text-xs text-slate-500">{m.cobro ? `Fiado de ${m.persona}, del ${fechaLarga(m.fecha)}` : `a nombre de ${m.persona} · ${m.pagado ? 'pagado' : 'por cobrar'}`}</span>}</span>
                   {(m.tipo !== 'fiado' || m.pagado) && <span className="inline-flex items-center gap-1 text-xs text-slate-500">{m.metodo === 'nequi' ? <Smartphone size={13} /> : <Banknote size={13} />} {METODO[m.metodo]}</span>}
                   <span className={clsx('w-28 text-right font-semibold', m.tipo === 'gasto' && 'text-red-600', m.tipo === 'fiado' && !m.pagado && 'text-amber-700')}>{m.tipo === 'gasto' && '− '}{fmtMoneda(m.monto)}</span>
+                  {m.tipo === 'gasto' && !m.cobro && (
+                    <Soporte de="gasto" url={m.compra ? `/abonos-compra/${m.id}/soporte` : `/caja/${m.id}/soporte`} tiene={m.soporte} alCambiar={() => qc.invalidateQueries({ queryKey: ['caja'] })} />
+                  )}
                   {m.compra ? (
                     <Link to="/compras" className="btn btn-sec btn-icon" title="Editar en Compras" aria-label="Editar en Compras"><Truck size={14} /></Link>
                   ) : !m.cobro ? (

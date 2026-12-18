@@ -35,7 +35,7 @@ export async function subirSoporte(url: string, archivo: File) {
 }
 
 /** Adjuntar, ver, cambiar o quitar el comprobante de un abono. `url` es la dirección del soporte en la API. */
-export default function Soporte({ url, tiene, alCambiar }: { url: string; tiene: boolean; alCambiar: () => void }) {
+export default function Soporte({ url, tiene, alCambiar, de = 'abono' }: { url: string; tiene: boolean; alCambiar: () => void; de?: string }) {
   const input = useRef<HTMLInputElement>(null)
   const [vista, setVista] = useState<{ href: string; tipo: string } | null>(null)
   useEffect(() => () => { if (vista) URL.revokeObjectURL(vista.href) }, [vista])
@@ -66,15 +66,15 @@ export default function Soporte({ url, tiene, alCambiar }: { url: string; tiene:
         <button type="button" className="btn btn-sec" disabled={subir.isPending} onClick={() => input.current?.click()}><Paperclip size={14} /> {subir.isPending ? 'Subiendo…' : 'Subir soporte'}</button>
       )}
       {vista && (
-        <div role="dialog" aria-modal="true" aria-label="Soporte del abono" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4" onClick={() => setVista(null)}>
+        <div role="dialog" aria-modal="true" aria-label={`Soporte del ${de}`} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4" onClick={() => setVista(null)}>
           <div className="flex max-h-full w-full max-w-lg flex-col gap-3 rounded-xl bg-white p-3" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-bold">Soporte del abono</h3>
+              <h3 className="font-bold">Soporte del {de}</h3>
               <button type="button" className="btn btn-sec btn-icon" aria-label="Cerrar soporte" onClick={() => setVista(null)}><X size={16} /></button>
             </div>
             {vista.tipo === 'application/pdf'
               ? <p className="py-6 text-center text-sm text-slate-600">El soporte es un PDF. Descárgalo para verlo.</p>
-              : <img src={vista.href} alt="Comprobante del abono" className="min-h-0 flex-1 object-contain" />}
+              : <img src={vista.href} alt={`Comprobante del ${de}`} className="min-h-0 flex-1 object-contain" />}
             <div className="flex flex-wrap justify-end gap-2">
               <button type="button" className="btn btn-sec" disabled={quitar.isPending} onClick={() => confirm('¿Eliminar este soporte?') && quitar.mutate()}>Eliminar</button>
               <button type="button" className="btn btn-sec" disabled={subir.isPending} onClick={() => input.current?.click()}>Cambiar</button>

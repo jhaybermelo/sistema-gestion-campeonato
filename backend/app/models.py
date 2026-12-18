@@ -160,6 +160,16 @@ class SoporteCompra(Base):
     creado_en: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class SoporteMovimiento(Base):
+    """Comprobante (foto o PDF) de un gasto de la caja. Va en la base para que entre en los respaldos."""
+
+    __tablename__ = "soportes_movimiento"
+    movimiento_id: Mapped[int] = mapped_column(ForeignKey("movimientos.id"), primary_key=True)
+    tipo: Mapped[str] = mapped_column(String(40))
+    datos: Mapped[bytes] = mapped_column(LargeBinary)
+    creado_en: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 class Movimiento(Base):
     """Caja diaria: ventas y gastos de cada día."""
 
