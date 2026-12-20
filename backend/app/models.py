@@ -117,6 +117,20 @@ class AbonoPunto(Base):
     creado_en: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class Aporte(Base):
+    """Dinero que aporta una persona o empresa para la premiación del evento."""
+
+    __tablename__ = "aportes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    aportante: Mapped[str] = mapped_column(String(100))
+    monto: Mapped[int] = mapped_column(Integer)
+    metodo: Mapped[str] = mapped_column(String(10))  # nequi | efectivo
+    fecha: Mapped[date] = mapped_column(Date)
+    nota: Mapped[str] = mapped_column(String(200), default="")
+    registrado_por: Mapped[str] = mapped_column(String(60), default="")
+    creado_en: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 class Compra(Base):
     """Compra a un proveedor (mercancía para vender)."""
 

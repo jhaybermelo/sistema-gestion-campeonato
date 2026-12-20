@@ -8,7 +8,7 @@ import type { GastosDeFondo, Movimiento } from '../types'
 import { hoy, METODO } from './FormAbono'
 import Soporte, { ACEPTA, subirSoporte } from './Soporte'
 
-export type Fondo = 'inscripciones' | 'puntos'
+export type Fondo = 'inscripciones' | 'puntos' | 'premiacion'
 type PorMetodo = { nequi: number; efectivo: number }
 
 export const useGastosFondo = (fondo: Fondo) =>

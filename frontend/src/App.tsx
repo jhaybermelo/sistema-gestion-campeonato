@@ -27,6 +27,7 @@ import UsuariosPage from './pages/UsuariosPage'
 import TarjetasPage from './pages/TarjetasPage'
 import InscripcionesPage from './pages/InscripcionesPage'
 import PuntosVentaPage from './pages/PuntosVentaPage'
+import AportesPage from './pages/AportesPage'
 import CajaPage from './pages/CajaPage'
 import CuentaPage from './pages/CuentaPage'
 
@@ -90,6 +91,7 @@ export default function App() {
         <Route path="/tarjetas" element={<TarjetasPage />} />
         <Route path="/inscripciones" element={<SoloFinanzas><InscripcionesPage /></SoloFinanzas>} />
         <Route path="/puntos-venta" element={<SoloFinanzas><PuntosVentaPage /></SoloFinanzas>} />
+        <Route path="/aportes" element={<SoloFinanzas><AportesPage /></SoloFinanzas>} />
         <Route path="/compras" element={<SoloFinanzas><ComprasPage /></SoloFinanzas>} />
         <Route path="/caja" element={<SoloFinanzas><CajaPage /></SoloFinanzas>} />
         <Route path="/usuarios" element={<SoloAdmin><UsuariosPage /></SoloAdmin>} />

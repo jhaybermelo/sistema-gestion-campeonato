@@ -9,9 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.deps import finanzas
-from app.models import Abono, AbonoPunto, Movimiento, PuntoVenta, SoporteMovimiento, Usuario
+from app.models import Abono, AbonoPunto, Aporte, Movimiento, PuntoVenta, SoporteMovimiento, Usuario
 from app.routers.compras import MAX_SOPORTE, _tipo_soporte, compras
-from app.schemas import AbonoIn, MovimientoIn, PagoFiadoIn, PuntoVentaIn
+from app.schemas import AbonoIn, AporteIn, MovimientoIn, PagoFiadoIn, PuntoVentaIn
 
 router = APIRouter(tags=["finanzas"], dependencies=[Depends(finanzas)])
 METODOS = ("nequi", "efectivo")
@@ -142,6 +142,55 @@ async def quitar_abono_punto(abono_id: int, db: AsyncSession = Depends(get_db)):
     return (await _puntos(db, punto_id))[0]
 
 
+# ---------------- aportes para la premiación ----------------
+# Dinero que dan personas o empresas para los premios del evento. Es un fondo aparte (como inscripciones y puntos de
+# venta): no entra a la caja menor; sus gastos se registran con fondo "premiacion".
+
+def _aporte(a: Aporte) -> dict:
+    return {"id": a.id, "aportante": a.aportante, "monto": a.monto, "metodo": a.metodo, "fecha": a.fecha.isoformat(), "nota": a.nota, "registrado_por": a.registrado_por}
+
+
+@router.get("/aportes")
+async def listar_aportes(db: AsyncSession = Depends(get_db)):
+    filas = list((await db.execute(select(Aporte).order_by(Aporte.fecha.desc(), Aporte.id.desc()))).scalars())
+    return {
+        "aportes": [_aporte(a) for a in filas],
+        "total": sum(a.monto for a in filas),
+        "por_metodo": {x: sum(a.monto for a in filas if a.metodo == x) for x in METODOS},
+    }
+
+
+@router.post("/aportes", status_code=201)
+async def crear_aporte(data: AporteIn, db: AsyncSession = Depends(get_db), u: Usuario = Depends(finanzas)):
+    a = Aporte(aportante=data.aportante.strip(), monto=data.monto, metodo=data.metodo, fecha=data.fecha or date.today(), nota=data.nota.strip(), registrado_por=u.usuario)
+    if not a.aportante:
+        raise HTTPException(400, "Indica quién hace el aporte")
+    db.add(a)
+    await db.commit()
+    return _aporte(a)
+
+
+@router.put("/aportes/{aporte_id}")
+async def editar_aporte(aporte_id: int, data: AporteIn, db: AsyncSession = Depends(get_db)):
+    a = await db.get(Aporte, aporte_id)
+    if not a:
+        raise HTTPException(404, "Aporte no encontrado")
+    if not data.aportante.strip():
+        raise HTTPException(400, "Indica quién hace el aporte")
+    a.aportante, a.monto, a.metodo, a.fecha, a.nota = data.aportante.strip(), data.monto, data.metodo, data.fecha or a.fecha, data.nota.strip()
+    await db.commit()
+    return _aporte(a)
+
+
+@router.delete("/aportes/{aporte_id}", status_code=204)
+async def quitar_aporte(aporte_id: int, db: AsyncSession = Depends(get_db)):
+    a = await db.get(Aporte, aporte_id)
+    if not a:
+        raise HTTPException(404, "Aporte no encontrado")
+    await db.delete(a)
+    await db.commit()
+
+
 # ---------------- caja diaria ----------------
 # Un fiado es una venta a crédito a nombre de alguien: no cuenta en caja hasta que paga; al pagar entra como venta
 # en la fecha y con el medio de pago con que pagó.
@@ -210,35 +259,37 @@ async def caja(db: AsyncSession = Depends(get_db)):
     por_cobrar = sum(m.monto for m in fiados if not m.pagado)
     inscr = list((await db.execute(select(Abono))).scalars())
     puntos = list((await db.execute(select(AbonoPunto))).scalars())
+    aportes = list((await db.execute(select(Aporte))).scalars())
 
     def por(metodo: str) -> dict:
         i = sum(a.monto for a in inscr if a.metodo == metodo)
         p = sum(a.monto for a in puntos if a.metodo == metodo)
+        ap = sum(a.monto for a in aportes if a.metodo == metodo)
         v = sum(m.monto for m in movs if (e := _entra(m)) and e[1] == "venta" and m.metodo == metodo)
         g = sum(m.monto for m in movs if m.tipo == "gasto" and m.metodo == metodo) + sum(p["monto"] for p in pagos if p["metodo"] == metodo)
         # La caja menor es solo ventas menos gastos: inscripciones y puntos de venta se llevan aparte.
-        return {"ingresos": v, "gastos": g, "disponible": v - g, "general": i + p + v - g - sum(m.monto for m in de_fondos if m.metodo == metodo)}
+        return {"ingresos": v, "gastos": g, "disponible": v - g, "general": i + p + ap + v - g - sum(m.monto for m in de_fondos if m.metodo == metodo)}
 
-    ing_i, ing_p = sum(a.monto for a in inscr), sum(a.monto for a in puntos)
+    ing_i, ing_p, ing_a = sum(a.monto for a in inscr), sum(a.monto for a in puntos), sum(a.monto for a in aportes)
     return {
         "dias": dias,
         "ventas": ventas, "gastos": gastos,
         "deudas": [{k: c[k] for k in ("id", "proveedor", "fecha", "total", "abonado", "saldo")} for c in provee if c["saldo"] > 0],
         "fiados": [_mov(m, con=con) for m in sorted(fiados, key=lambda m: (m.pagado, m.fecha, m.id))],
         "resumen": {
-            "inscripciones": ing_i, "puntos_venta": ing_p, "ventas": ventas, "gastos": gastos,
+            "inscripciones": ing_i, "puntos_venta": ing_p, "aportes": ing_a, "ventas": ventas, "gastos": gastos,
             "fiados_por_cobrar": por_cobrar,
             "debemos_proveedores": sum(c["saldo"] for c in provee),
             "disponible": ventas - gastos,  # caja menor
             "gastos_fondos": sum(m.monto for m in de_fondos),
-            "total_general": ing_i + ing_p + ventas - gastos - sum(m.monto for m in de_fondos),  # todo el dinero; solo informativo en pantalla
+            "total_general": ing_i + ing_p + ing_a + ventas - gastos - sum(m.monto for m in de_fondos),  # todo el dinero; solo informativo en pantalla
             "por_metodo": {m: por(m) for m in METODOS},
         },
     }
 
 
 @router.get("/gastos")
-async def gastos_de_fondo(fondo: Literal["inscripciones", "puntos"], db: AsyncSession = Depends(get_db)):
+async def gastos_de_fondo(fondo: Literal["inscripciones", "puntos", "premiacion"], db: AsyncSession = Depends(get_db)):
     """Gastos hechos con el dinero de las inscripciones o de los puntos de venta (se borran como los de la caja)."""
     filas = list((await db.execute(
         select(Movimiento).where(Movimiento.fondo == fondo).order_by(Movimiento.fecha.desc(), Movimiento.id.desc())

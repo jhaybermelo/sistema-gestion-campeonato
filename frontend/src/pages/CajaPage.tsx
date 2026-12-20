@@ -101,7 +101,7 @@ export default function CajaPage() {
           {esAdmin && (
             <p className="border-t border-slate-100 pt-2 text-center text-sm text-slate-600">
               Total general: <b>{fmtMoneda(r.total_general)}</b> (efectivo {fmtMoneda(r.por_metodo.efectivo.general)} · Nequi {fmtMoneda(r.por_metodo.nequi.general)})
-              <span className="block text-[11px] text-slate-400">Caja menor + <Link to="/inscripciones" className="underline">inscripciones</Link> {fmtMoneda(r.inscripciones)} + <Link to="/puntos-venta" className="underline">puntos de venta</Link> {fmtMoneda(r.puntos_venta)}{r.gastos_fondos > 0 && ` − gastos de esos dos ${fmtMoneda(r.gastos_fondos)}`}</span>
+              <span className="block text-[11px] text-slate-400">Caja menor + <Link to="/inscripciones" className="underline">inscripciones</Link> {fmtMoneda(r.inscripciones)} + <Link to="/puntos-venta" className="underline">puntos de venta</Link> {fmtMoneda(r.puntos_venta)} + <Link to="/aportes" className="underline">aportes premiación</Link> {fmtMoneda(r.aportes)}{r.gastos_fondos > 0 && ` − gastos de esos fondos ${fmtMoneda(r.gastos_fondos)}`}</span>
             </p>
           )}
         </div>

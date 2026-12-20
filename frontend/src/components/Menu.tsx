@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { createPortal } from 'react-dom'
 import { NavLink, useLocation } from 'react-router-dom'
 import {
-  BarChart3, CalendarDays, ChevronDown, CreditCard, LayoutDashboard, Layers, ListOrdered, LogOut, Menu as MenuIcon,
+  BarChart3, CalendarDays, ChevronDown, CreditCard, Gift, LayoutDashboard, Layers, ListOrdered, LogOut, Menu as MenuIcon,
   Receipt, Settings, Shield, Store, Trophy, Truck, UserCircle, Users, Wallet, X,
 } from 'lucide-react'
 import clsx from 'clsx'
@@ -39,6 +39,7 @@ const MENU: Entrada[] = [
       { to: '/compras', label: 'Compras', icon: Truck, roles: DINERO },
       { to: '/inscripciones', label: 'Inscripciones', icon: Wallet, roles: DINERO },
       { to: '/puntos-venta', label: 'Puntos de venta', icon: Store, roles: DINERO },
+      { to: '/aportes', label: 'Aportes premiación', icon: Gift, roles: DINERO },
     ],
   },
   {

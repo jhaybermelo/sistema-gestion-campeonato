@@ -117,6 +117,14 @@ class AbonoIn(In):
     nota: str = Field("", max_length=200)
 
 
+class AporteIn(In):
+    aportante: str = Field(min_length=1, max_length=100)
+    monto: int = Field(gt=0, le=1_000_000_000)
+    metodo: Literal["nequi", "efectivo"]
+    fecha: date | None = None  # por defecto, hoy
+    nota: str = Field("", max_length=200)
+
+
 class PuntoVentaIn(In):
     nombre: str = Field(min_length=1, max_length=100)
     responsable: str = Field("", max_length=100)
@@ -142,7 +150,7 @@ class CompraIn(In):
 class MovimientoIn(In):
     fecha: date | None = None  # por defecto, hoy
     tipo: Literal["venta", "gasto", "fiado"]
-    fondo: Literal["menor", "inscripciones", "puntos"] = "menor"
+    fondo: Literal["menor", "inscripciones", "puntos", "premiacion"] = "menor"
     concepto: str = Field(min_length=1, max_length=150)
     persona: str = Field(default="", max_length=100)  # obligatorio si es fiado
     cantidad: int = Field(default=1, ge=1, le=100_000)

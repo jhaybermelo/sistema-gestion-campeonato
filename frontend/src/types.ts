@@ -98,6 +98,22 @@ export interface Movimiento {
   soporte: boolean
 }
 
+export interface Aporte {
+  id: number
+  aportante: string
+  monto: number
+  metodo: 'nequi' | 'efectivo'
+  fecha: string
+  nota: string
+  registrado_por: string
+}
+
+export interface Aportes {
+  aportes: Aporte[]
+  total: number
+  por_metodo: { nequi: number; efectivo: number }
+}
+
 export interface GastosDeFondo {
   gastos: Movimiento[]
   total: number
@@ -143,6 +159,7 @@ export interface Caja {
   resumen: {
     inscripciones: number
     puntos_venta: number
+    aportes: number
     ventas: number
     gastos: number
     fiados_por_cobrar: number
