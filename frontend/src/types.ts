@@ -98,6 +98,36 @@ export interface Movimiento {
   soporte: boolean
 }
 
+export interface LadoCruce {
+  equipo_id: number | null
+  equipo: string | null
+  origen: string
+  confirmado: boolean
+  goles: number | null
+  empate?: boolean
+  pts?: number
+  jugando: boolean
+  gano: boolean
+}
+
+export interface CrucesCategoria {
+  categoria_id: number
+  categoria: string
+  campeon: string | null
+  en_vivo: { id: number; fase: string; local: string; visitante: string; goles_local: number; goles_visitante: number; periodo: number }[]
+  rondas: {
+    fase: 'cuartos' | 'semifinal' | 'final'
+    titulo: string
+    cruces: {
+      nombre: string
+      local: LadoCruce
+      visitante: LadoCruce
+      empate: boolean
+      partido: { id: number; estado: 'programado' | 'en_juego' | 'finalizado'; fecha: string; hora: string | null; periodo: number } | null
+    }[]
+  }[]
+}
+
 export interface Aporte {
   id: number
   aportante: string

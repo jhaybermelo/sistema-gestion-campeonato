@@ -51,6 +51,12 @@ async def tabla_posiciones(
 ):
     """Tabla de posiciones POR GRUPO (una sola si la categoría no tiene grupos). Solo cuentan los partidos
     finalizados de la fase de grupos; los cruces de octavos, cuartos, semifinal y final no suman puntos."""
+    return await calcular_tabla(db, categoria_id, grupo, amb)
+
+
+async def calcular_tabla(db: AsyncSession, categoria_id: int | None = None, grupo: str | None = None,
+                         amb: set[int] | None = None, estados: tuple[str, ...] = ("finalizado",)) -> list[dict]:
+    """La tabla contando los partidos en los estados dados (los cruces en vivo suman también los que se juegan)."""
     cfg = await db.get(Config, 1)
     q = select(Equipo, Categoria).join(Categoria, Categoria.id == Equipo.categoria_id, isouter=True).where(Equipo.activo)
     if categoria_id is not None:
@@ -67,7 +73,7 @@ async def tabla_posiciones(
             pj=0, pg=0, pe=0, pp=0, gf=0, gc=0, dg=0, pts=0, sorteo=e.sorteo,
         )
     finalizados = list((await db.execute(
-        select(Partido).where(Partido.estado == "finalizado", Partido.fase == "grupos")
+        select(Partido).where(Partido.estado.in_(estados), Partido.fase == "grupos")
     )).scalars())
     evs = defaultdict(list)
     ids = [p.id for p in finalizados]

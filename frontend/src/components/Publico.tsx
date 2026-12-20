@@ -7,8 +7,9 @@ import LoginPage from '../pages/LoginPage'
 import TablaPage from '../pages/TablaPage'
 import EstadisticasPage from '../pages/EstadisticasPage'
 import TarjetasPage from '../pages/TarjetasPage'
+import CrucesPage from '../pages/CrucesPage'
 
-const ENLACES = [['/tabla', 'Tabla'], ['/estadisticas', 'Goleadores'], ['/tarjetas', 'Tarjetas']] as const
+const ENLACES = [['/tabla', 'Tabla'], ['/cruces', 'Cruces'], ['/estadisticas', 'Goleadores'], ['/tarjetas', 'Tarjetas']] as const
 
 function Marco() {
   const cat = useSearchParams()[0].get('cat')
@@ -43,6 +44,7 @@ export default function Publico() {
         <Route path="/tabla" element={<TablaPage />} />
         <Route path="/estadisticas" element={<EstadisticasPage />} />
         <Route path="/tarjetas" element={<TarjetasPage />} />
+        <Route path="/cruces" element={<CrucesPage />} />
       </Route>
       <Route path="*" element={<LoginPage />} />
     </Routes>

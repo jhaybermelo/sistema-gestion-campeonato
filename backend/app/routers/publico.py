@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models import Categoria, Config
+from app.routers.cruces import calcular_cruces
 from app.routers.reportes import estadisticas, tabla_posiciones
 from app.routers.tarjetas import listar as listar_tarjetas
 
@@ -36,6 +37,11 @@ async def categorias(db: AsyncSession = Depends(get_db)):
 @router.get("/tabla")
 async def tabla(categoria_id: int | None = None, db: AsyncSession = Depends(get_db)):
     return await tabla_posiciones(categoria_id=categoria_id, grupo=None, db=db, amb=None)
+
+
+@router.get("/cruces")
+async def cruces(db: AsyncSession = Depends(get_db)):
+    return await calcular_cruces(db)
 
 
 @router.get("/estadisticas")

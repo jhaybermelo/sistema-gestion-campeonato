@@ -28,6 +28,7 @@ import TarjetasPage from './pages/TarjetasPage'
 import InscripcionesPage from './pages/InscripcionesPage'
 import PuntosVentaPage from './pages/PuntosVentaPage'
 import AportesPage from './pages/AportesPage'
+import CrucesPage from './pages/CrucesPage'
 import CajaPage from './pages/CajaPage'
 import CuentaPage from './pages/CuentaPage'
 
@@ -84,6 +85,7 @@ export default function App() {
         <Route path="/partidos/:id" element={<PartidoLivePage />} />
         <Route path="/derrotero" element={<DerroteroPage />} />
         <Route path="/tabla" element={<TablaPage />} />
+        <Route path="/cruces" element={<CrucesPage />} />
         <Route path="/estadisticas" element={<EstadisticasPage />} />
         <Route path="/cuenta" element={<CuentaPage />} />
         <Route path="/categorias" element={<SoloAdmin><CategoriasPage /></SoloAdmin>} />
