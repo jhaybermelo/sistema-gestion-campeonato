@@ -27,6 +27,7 @@ export default function ReprogramarPartido({ p, onClose }: { p: PartidoReprogram
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['partidos'] })
       qc.invalidateQueries({ queryKey: ['derrotero'] })
+      qc.invalidateQueries({ queryKey: ['cruces'] })
       qc.invalidateQueries({ queryKey: ['partido', p.id] })
       toast.success(`Partido reprogramado para el ${fmtFecha(fecha)}${hora ? ` a las ${hora}` : ''}`)
       onClose()

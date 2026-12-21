@@ -123,8 +123,9 @@ export interface CrucesCategoria {
       local: LadoCruce
       visitante: LadoCruce
       empate: boolean
-      partido: { id: number; estado: 'programado' | 'en_juego' | 'finalizado'; fecha: string; hora: string | null; periodo: number } | null
+      partido: { id: number; estado: 'programado' | 'en_juego' | 'finalizado'; fecha: string; hora: string | null; periodo: number; cancha: string; jornada: string; fase: string } | null
     }[]
+    sueltos: { id: number; estado: 'programado' | 'en_juego' | 'finalizado'; fecha: string; hora: string | null; cancha: string; jornada: string; fase: string; local: string; visitante: string }[]
   }[]
 }
 

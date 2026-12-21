@@ -105,7 +105,8 @@ async def calcular_cruces(db: AsyncSession, amb: set[int] | None = None) -> list
                     for lado, eid in ((a, ids_p[0]), (b, ids_p[1])):
                         lado.update(equipo_id=eid, equipo=equipos[eid].nombre, confirmado=True, empate=False,
                                     goles=marcador[eid] if p.estado != "programado" else None)
-                    partido = {"id": p.id, "estado": p.estado, "fecha": p.fecha.isoformat(), "hora": p.hora.strftime("%H:%M") if p.hora else None, "periodo": p.periodo}
+                    partido = {"id": p.id, "estado": p.estado, "fecha": p.fecha.isoformat(), "hora": p.hora.strftime("%H:%M") if p.hora else None, "periodo": p.periodo,
+                               "cancha": p.cancha, "jornada": p.jornada, "fase": p.fase}
                     if p.estado == "finalizado":
                         if gl != gv:
                             ganador = p.local_id if gl > gv else p.visitante_id
@@ -120,7 +121,11 @@ async def calcular_cruces(db: AsyncSession, amb: set[int] | None = None) -> list
                 filas.append({"nombre": nombre, "local": a, "visitante": b, "partido": partido,
                               "empate": bool(p) and p.estado == "finalizado" and ganador is None})
                 ganadores.append((ganador, equipos[ganador].nombre if ganador else None, f"Ganador {nombre.lower() if len(cruces) > 1 else 'de la final'}"))
-            datos["rondas"].append({"fase": fase, "titulo": TITULO[fase], "cruces": filas})
+            # Partidos de esta fase que ya no coinciden con ningún cruce (por ejemplo, creados con equipos provisionales)
+            sueltos = [{"id": p.id, "estado": p.estado, "fecha": p.fecha.isoformat(), "hora": p.hora.strftime("%H:%M") if p.hora else None,
+                        "cancha": p.cancha, "jornada": p.jornada, "fase": p.fase,
+                        "local": equipos[p.local_id].nombre, "visitante": equipos[p.visitante_id].nombre} for p in libres]
+            datos["rondas"].append({"fase": fase, "titulo": TITULO[fase], "cruces": filas, "sueltos": sueltos})
             return ganadores
 
         def siguientes(g: list[tuple]) -> list[tuple[dict, dict]]:
