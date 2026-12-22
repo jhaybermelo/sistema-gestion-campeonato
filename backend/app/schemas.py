@@ -87,6 +87,16 @@ class PartidoIn(In):
     fase: Fase = "grupos"
 
 
+class ReservaCruceIn(In):
+    categoria_id: int
+    fase: Literal["cuartos", "semifinal", "final"]
+    indice: int = Field(ge=0, le=3)
+    fecha: date
+    hora: time | None = None
+    cancha: str = Field("", max_length=80)
+    jornada: str = Field("", max_length=80)
+
+
 class ProgramarIn(In):
     """Cruces del derrotero que se programan de una vez (todos o ninguno)."""
     partidos: list[PartidoIn] = Field(min_length=1, max_length=200)

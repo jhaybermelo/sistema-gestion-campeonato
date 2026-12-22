@@ -4,7 +4,7 @@ import { Download, Printer } from 'lucide-react'
 import { api, fmtFecha } from '../api/client'
 import { useCategorias } from '../api/hooks'
 import ProgramacionDias, { descargarJson, Encabezado, type FilaProgramacion } from '../components/ProgramacionDias'
-import type { Config, PartidoResumen } from '../types'
+import type { Config, LlaveReservada, PartidoResumen } from '../types'
 
 /** Programación de todas las categorías por día, lista para imprimir o guardar en PDF. */
 export default function ProgramacionReportePage() {
@@ -16,6 +16,8 @@ export default function ProgramacionReportePage() {
   const poner = (k: string, v: string) => { const n = new URLSearchParams(params); n.set(k, v); setParams(n, { replace: true }) }
 
   const { data: partidos, isError } = useQuery({ queryKey: ['partidos'], queryFn: async () => (await api.get<PartidoResumen[]>('/partidos')).data })
+  // Llaves de eliminación directa con horario pero sin equipos todavía («Ganador llave 1 vs Ganador llave 2»)
+  const { data: llaves = [] } = useQuery({ queryKey: ['cruces-programacion'], queryFn: async () => (await api.get<LlaveReservada[]>('/cruces/programacion')).data })
   const { data: cfg } = useQuery({ queryKey: ['config'], queryFn: async () => (await api.get<Config>('/config')).data })
   const { data: categorias = [] } = useCategorias()
   if (isError) return <p className="p-6 text-red-600">No se pudo cargar la programación.</p>
@@ -29,6 +31,12 @@ export default function ProgramacionReportePage() {
       categoria: p.categoria, rama: p.categoria_id ? ramaDe.get(p.categoria_id) ?? null : null,
       grupo: p.grupo ?? (p.fase === 'grupos' ? '' : p.fase_nombre),
     }))
+  filas.push(...llaves
+    .filter((l) => (!desde || l.fecha >= desde) && (!hasta || l.fecha <= hasta) && (!cat || String(l.categoria_id) === cat))
+    .map((l) => ({
+      id: -l.reserva_id, fecha: l.fecha, hora: l.hora, local: l.local, visitante: l.visitante, cancha: l.cancha,
+      categoria: l.categoria, rama: ramaDe.get(l.categoria_id) ?? null, grupo: l.fase_nombre,
+    })))
   const titulo = cfg?.encabezado_derrotero?.trim() || cfg?.nombre || 'Campeonato'
   const catNombre = categorias.find((c) => String(c.id) === cat)?.nombre
 

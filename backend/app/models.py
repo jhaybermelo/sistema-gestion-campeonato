@@ -117,6 +117,22 @@ class AbonoPunto(Base):
     creado_en: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class ReservaCruce(Base):
+    """Día, hora y cancha de una llave de eliminación directa cuyos equipos aún no se conocen (Ganador llave 1 vs ...).
+    Sirve para armar la programación; al crear el partido real se usa este horario y la reserva se borra."""
+
+    __tablename__ = "reservas_cruce"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    categoria_id: Mapped[int] = mapped_column(ForeignKey("categorias.id"), index=True)
+    fase: Mapped[str] = mapped_column(String(20))
+    indice: Mapped[int] = mapped_column(Integer)  # 0 = Llave 1 / Semifinal 1
+    fecha: Mapped[date] = mapped_column(Date)
+    hora: Mapped[time | None] = mapped_column(Time, nullable=True)
+    cancha: Mapped[str] = mapped_column(String(80), default="")
+    jornada: Mapped[str] = mapped_column(String(80), default="")
+    creado_en: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 class Aporte(Base):
     """Dinero que aporta una persona o empresa para la premiación del evento."""
 

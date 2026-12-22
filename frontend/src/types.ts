@@ -120,6 +120,8 @@ export interface CrucesCategoria {
     titulo: string
     cruces: {
       nombre: string
+      indice: number
+      reserva: { id: number; fecha: string; hora: string | null; cancha: string; jornada: string } | null
       local: LadoCruce
       visitante: LadoCruce
       empate: boolean
@@ -127,6 +129,19 @@ export interface CrucesCategoria {
     }[]
     sueltos: { id: number; estado: 'programado' | 'en_juego' | 'finalizado'; fecha: string; hora: string | null; cancha: string; jornada: string; fase: string; local: string; visitante: string }[]
   }[]
+}
+
+export interface LlaveReservada {
+  reserva_id: number
+  fecha: string
+  hora: string | null
+  cancha: string
+  categoria_id: number
+  categoria: string
+  fase: string
+  fase_nombre: string
+  local: string
+  visitante: string
 }
 
 export interface Aporte {

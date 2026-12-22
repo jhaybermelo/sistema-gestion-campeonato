@@ -2,16 +2,18 @@
 grupo contando también los partidos que se están jugando, y con los partidos de eliminación que ya existan."""
 from collections import defaultdict
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.deps import ambito_actual
-from app.models import Categoria, Equipo, Evento, Partido
+from app.deps import ambito_actual, solo_admin
+from app.fases import NOMBRE
+from app.models import Categoria, Equipo, Evento, Partido, ReservaCruce
 from app.routers.categorias import letras
 from app.routers.partidos import goles_por_equipo
 from app.routers.reportes import calcular_tabla
+from app.schemas import ReservaCruceIn
 
 router = APIRouter(tags=["cruces"])
 
@@ -36,6 +38,7 @@ async def calcular_cruces(db: AsyncSession, amb: set[int] | None = None) -> list
     for ev in (await db.execute(select(Evento).where(Evento.tipo.in_(["gol", "autogol"])))).scalars():
         goles[ev.partido_id].append(ev)
     tabla = await calcular_tabla(db, estados=("finalizado", "en_juego"))
+    reservas = {(r.categoria_id, r.fase, r.indice): r for r in (await db.execute(select(ReservaCruce))).scalars()}
 
     out = []
     for cat in categorias:
@@ -118,8 +121,11 @@ async def calcular_cruces(db: AsyncSession, amb: set[int] | None = None) -> list
                     lado["jugando"] = lado["equipo_id"] in jugando
                     lado["gano"] = bool(ganador) and lado["equipo_id"] == ganador
                 nombre = f"{NOMBRE_LLAVE[fase]} {i + 1}" if len(cruces) > 1 else NOMBRE_LLAVE[fase]
-                filas.append({"nombre": nombre, "local": a, "visitante": b, "partido": partido,
-                              "empate": bool(p) and p.estado == "finalizado" and ganador is None})
+                r = None if p else reservas.get((cat.id, fase, i))
+                filas.append({"nombre": nombre, "indice": i, "local": a, "visitante": b, "partido": partido,
+                              "empate": bool(p) and p.estado == "finalizado" and ganador is None,
+                              "reserva": {"id": r.id, "fecha": r.fecha.isoformat(), "hora": r.hora.strftime("%H:%M") if r.hora else None,
+                                          "cancha": r.cancha, "jornada": r.jornada} if r else None})
                 ganadores.append((ganador, equipos[ganador].nombre if ganador else None, f"Ganador {nombre.lower() if len(cruces) > 1 else 'de la final'}"))
             # Partidos de esta fase que ya no coinciden con ningún cruce (por ejemplo, creados con equipos provisionales)
             sueltos = [{"id": p.id, "estado": p.estado, "fecha": p.fecha.isoformat(), "hora": p.hora.strftime("%H:%M") if p.hora else None,
@@ -138,6 +144,56 @@ async def calcular_cruces(db: AsyncSession, amb: set[int] | None = None) -> list
         campeon = jugar("final", siguientes(ganadores))
         datos["campeon"] = campeon[0][1]
     return out
+
+
+LLAVES_POR_FASE = {"cuartos": 4, "semifinal": 2, "final": 1}
+
+
+@router.put("/cruces/reserva", dependencies=[Depends(solo_admin)])
+async def guardar_reserva(data: ReservaCruceIn, db: AsyncSession = Depends(get_db)):
+    """Guarda (o cambia) el horario de una llave sin equipos definidos."""
+    cat = await db.get(Categoria, data.categoria_id)
+    if not cat or cat.num_grupos not in LLAVES:
+        raise HTTPException(400, "Esta categoría no tiene cruces de eliminación directa")
+    if data.fase == "cuartos" and cat.num_grupos != 4:
+        raise HTTPException(400, "Esta categoría no tiene cuartos de final")
+    if data.indice >= LLAVES_POR_FASE[data.fase]:
+        raise HTTPException(400, "Ese cruce no existe")
+    r = (await db.execute(select(ReservaCruce).where(
+        ReservaCruce.categoria_id == cat.id, ReservaCruce.fase == data.fase, ReservaCruce.indice == data.indice))).scalar_one_or_none()
+    if not r:
+        r = ReservaCruce(categoria_id=cat.id, fase=data.fase, indice=data.indice, fecha=data.fecha)
+        db.add(r)
+    r.fecha, r.hora, r.cancha, r.jornada = data.fecha, data.hora, data.cancha.strip(), data.jornada.strip()
+    await db.commit()
+    return {"id": r.id}
+
+
+@router.delete("/cruces/reserva/{reserva_id}", status_code=204, dependencies=[Depends(solo_admin)])
+async def quitar_reserva(reserva_id: int, db: AsyncSession = Depends(get_db)):
+    r = await db.get(ReservaCruce, reserva_id)
+    if not r:
+        raise HTTPException(404, "Reserva no encontrada")
+    await db.delete(r)
+    await db.commit()
+
+
+@router.get("/cruces/programacion")
+async def programacion_de_cruces(db: AsyncSession = Depends(get_db)):
+    """Llaves con horario reservado y sin partido creado, listas para sumarlas a la programación impresa."""
+    filas = []
+    for cat in await calcular_cruces(db):
+        for ronda in cat["rondas"]:
+            for x in ronda["cruces"]:
+                r = x["reserva"]
+                if not r:
+                    continue
+                filas.append({
+                    "reserva_id": r["id"], "fecha": r["fecha"], "hora": r["hora"], "cancha": r["cancha"],
+                    "categoria_id": cat["categoria_id"], "categoria": cat["categoria"], "fase": ronda["fase"], "fase_nombre": NOMBRE[ronda["fase"]],
+                    "local": x["local"]["equipo"] or x["local"]["origen"], "visitante": x["visitante"]["equipo"] or x["visitante"]["origen"],
+                })
+    return filas
 
 
 @router.get("/cruces")
