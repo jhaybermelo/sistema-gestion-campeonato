@@ -36,6 +36,8 @@ def _migrar(conn):
             ("tm_desde", "TIMESTAMP"),
             ("comentarios", "TEXT NOT NULL DEFAULT ''"),
             ("saque_inicial_id", "INTEGER"),
+            ("penales_local", "INTEGER"),
+            ("penales_visitante", "INTEGER"),
         ],
         "movimientos": [
             ("fondo", "VARCHAR(15) NOT NULL DEFAULT 'menor'"),

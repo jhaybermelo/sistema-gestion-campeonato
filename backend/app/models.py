@@ -274,6 +274,9 @@ class Partido(Base):
     # Ganado por W (el rival no se presentó): marcador administrativo, sin jugadas. None = partido normal.
     w_ganador_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     w_goles: Mapped[int] = mapped_column(Integer, default=0)  # marcador con el que se declaró (se copia de Ajustes)
+    # Definición por penales de un partido de eliminación directa que terminó empatado (None = no hubo).
+    penales_local: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    penales_visitante: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Comentarios del juez: van en el acta final.
     comentarios: Mapped[str] = mapped_column(Text, default="")
 

@@ -104,6 +104,7 @@ export interface LadoCruce {
   origen: string
   confirmado: boolean
   goles: number | null
+  penales?: number
   empate?: boolean
   pts?: number
   jugando: boolean
@@ -389,6 +390,8 @@ export interface PartidoDetalle {
   goles_visitante: number
   w_ganador_id?: number | null
   w_goles?: number
+  penales_local?: number | null
+  penales_visitante?: number | null
   local: LadoPartido
   visitante: LadoPartido
   eventos: EventoPartido[]

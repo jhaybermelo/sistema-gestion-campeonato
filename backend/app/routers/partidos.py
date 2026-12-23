@@ -14,7 +14,7 @@ from app.models import (
     SIN_NUMERO, Categoria, Config, Equipo, Evento, Jugador, Partido, PartidoJugador, Usuario, numero_visible,
 )
 from app.routers.equipos import renombrar_en_planillas, validar_jugador_nuevo
-from app.schemas import AjusteIn, ComentariosIn, ConvocadoIn, EventoIn, PartidoEdit, PartidoIn, PlanillaJugadorIn, SaqueIn
+from app.schemas import AjusteIn, ComentariosIn, ConvocadoIn, EventoIn, PartidoEdit, PartidoIn, PenalesIn, PlanillaJugadorIn, SaqueIn
 
 router = APIRouter(tags=["partidos"])
 
@@ -117,6 +117,7 @@ async def detalle(db: AsyncSession, p: Partido) -> dict:
         "saque_inicial_id": p.saque_inicial_id,
         "servidor_ms": int(reloj.ahora_real().replace(tzinfo=timezone.utc).timestamp() * 1000),
         "goles_local": gl, "goles_visitante": gv, "w_ganador_id": p.w_ganador_id, "w_goles": p.w_goles,
+        "penales_local": p.penales_local, "penales_visitante": p.penales_visitante,
         "local": lado(p.local_id), "visitante": lado(p.visitante_id),
         "eventos": [{
             "id": ev.id, "tipo": ev.tipo, "equipo_id": ev.equipo_id, "lado": lado_de.get(ev.equipo_id),
@@ -324,6 +325,7 @@ async def listar_partidos(db: AsyncSession = Depends(get_db), amb: set[int] | No
             "local_id": p.local_id, "local": nombres.get(p.local_id),
             "visitante_id": p.visitante_id, "visitante": nombres.get(p.visitante_id),
             "goles_local": gl, "goles_visitante": gv, "w_ganador_id": p.w_ganador_id,
+            "penales_local": p.penales_local, "penales_visitante": p.penales_visitante,
         })
     await db.commit()
     return out
@@ -517,6 +519,30 @@ async def reabrir(partido_id: int, db: AsyncSession = Depends(get_db)):
         raise HTTPException(400, "Este partido se ganó por W: usa «Quitar W» para corregirlo")
     if p.estado == "finalizado":
         p.estado = "en_juego"
+        p.penales_local = p.penales_visitante = None  # si el marcador cambia, los penales ya no valen
+    return await _responder(db, p)
+
+
+@router.put("/partidos/{partido_id}/penales", dependencies=[Depends(operador)])
+async def marcar_penales(partido_id: int, data: PenalesIn, db: AsyncSession = Depends(get_db)):
+    """Registra la definición por penales de un partido de eliminación directa que terminó empatado."""
+    p = await _get(db, partido_id)
+    if (data.local is None) != (data.visitante is None):
+        raise HTTPException(400, "Escribe los penales de los dos equipos")
+    if data.local is None:
+        p.penales_local = p.penales_visitante = None
+        return await _responder(db, p)
+    if p.fase == "grupos":
+        raise HTTPException(400, "Los penales solo aplican en la eliminación directa")
+    if p.estado != "finalizado" or p.w_ganador_id:
+        raise HTTPException(400, "Finaliza el partido antes de registrar los penales")
+    evs = (await db.execute(select(Evento).where(Evento.partido_id == p.id))).scalars().all()
+    gl, gv = goles_por_equipo(evs, p)
+    if gl != gv:
+        raise HTTPException(400, "El partido no terminó empatado: no hay penales")
+    if data.local == data.visitante:
+        raise HTTPException(400, "Los penales no pueden quedar empatados: alguien tiene que ganar")
+    p.penales_local, p.penales_visitante = data.local, data.visitante
     return await _responder(db, p)
 
 

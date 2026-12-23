@@ -91,7 +91,11 @@ function Lado({ l }: { l: LadoCruce }) {
           </div>
         )}
       </div>
-      {l.goles !== null && <span className="text-xl font-extrabold tabular-nums">{l.goles}</span>}
+      {l.goles !== null && (
+        <span className="text-xl font-extrabold tabular-nums">
+          {l.goles}{l.penales !== undefined && <span className="ml-1 text-xs font-bold text-slate-500" title="Penales">({l.penales} pen.)</span>}
+        </span>
+      )}
     </div>
   )
 }

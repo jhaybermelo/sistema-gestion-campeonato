@@ -178,6 +178,12 @@ class SaqueIn(In):
     equipo_id: int | None = None  # None = quitar la marca
 
 
+class PenalesIn(In):
+    """Goles de la definición por penales. Los dos en None = quitar los penales."""
+    local: int | None = Field(default=None, ge=0, le=99)
+    visitante: int | None = Field(default=None, ge=0, le=99)
+
+
 class ComentariosIn(In):
     texto: str = Field(max_length=3000)
 

@@ -58,6 +58,11 @@ export default function ActaPage() {
       <p className="my-3 text-center text-2xl font-extrabold">
         {p.local.nombre} {p.goles_local} - {p.goles_visitante} {p.visitante.nombre}
       </p>
+      {p.penales_local != null && p.penales_visitante != null && (
+        <p className="mb-3 text-center font-semibold">
+          Definido por penales: {p.local.nombre} {p.penales_local} - {p.penales_visitante} {p.visitante.nombre}. Pasa {p.penales_local > p.penales_visitante ? p.local.nombre : p.visitante.nombre}.
+        </p>
+      )}
       {p.w_ganador_id ? (
         <p className="mb-6 border border-black p-3 text-center font-semibold">
           Ganado por W: {(p.w_ganador_id === p.local.id ? p.local : p.visitante).nombre}. El rival no se presentó.

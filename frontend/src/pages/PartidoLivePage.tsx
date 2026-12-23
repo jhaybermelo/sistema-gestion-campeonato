@@ -413,6 +413,13 @@ export default function PartidoLivePage() {
     onError: errorToast,
   })
 
+  const [pen, setPen] = useState<{ l: string; v: string }>({ l: '', v: '' })
+  const guardarPenales = useMutation({
+    mutationFn: async (v: { local: number | null; visitante: number | null }) => (await api.put<PartidoDetalle>(`/partidos/${id}/penales`, v)).data,
+    onSuccess: (d) => { alExito(d); setPen({ l: '', v: '' }); toast.success(d.penales_local === null ? 'Se quitaron los penales' : 'Penales guardados') },
+    onError: errorToast,
+  })
+
   const marcarSaque = useMutation({
     mutationFn: async (equipoId: number | null) => enviarAccion(id, 'PUT', 'saque', { equipo_id: equipoId }, 'Saque inicial'),
     onSuccess: tras,
@@ -502,6 +509,24 @@ export default function PartidoLivePage() {
               : <div key={l.id} className="min-w-0 self-start"><div className="text-sm font-bold leading-tight [overflow-wrap:anywhere] min-[400px]:text-lg sm:text-2xl">{l.nombre}</div>{tm}</div>
           })}
         </div>
+        {fin && p.fase !== 'grupos' && !p.w_ganador_id && p.goles_local === p.goles_visitante && (
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-2 text-center text-sm font-semibold text-amber-300">
+            {p.penales_local != null && p.penales_visitante != null ? (
+              <>
+                <span>Definido por penales: {p.local.nombre} {p.penales_local} - {p.penales_visitante} {p.visitante.nombre} · Pasa {p.penales_local > p.penales_visitante ? p.local.nombre : p.visitante.nombre}</span>
+                {puedeOperar && <button className="btn !py-1.5 text-xs bg-white/10 text-white hover:bg-white/20" disabled={guardarPenales.isPending} onClick={() => confirm('¿Quitar los penales registrados?') && guardarPenales.mutate({ local: null, visitante: null })}>Quitar penales</button>}
+              </>
+            ) : puedeOperar ? (
+              <form className="flex flex-wrap items-center justify-center gap-2" onSubmit={(e) => { e.preventDefault(); guardarPenales.mutate({ local: Number(pen.l), visitante: Number(pen.v) }) }}>
+                <span>Empate: ¿quién pasa? Penales</span>
+                <input aria-label={`Penales de ${p.local.nombre}`} className="input !w-14 !py-1 text-center text-slate-900" type="number" min={0} max={99} required value={pen.l} onChange={(e) => setPen({ ...pen, l: e.target.value })} placeholder={p.local.nombre.slice(0, 6)} />
+                <span>-</span>
+                <input aria-label={`Penales de ${p.visitante.nombre}`} className="input !w-14 !py-1 text-center text-slate-900" type="number" min={0} max={99} required value={pen.v} onChange={(e) => setPen({ ...pen, v: e.target.value })} placeholder={p.visitante.nombre.slice(0, 6)} />
+                <button className="btn-pri !py-1.5 text-xs" disabled={guardarPenales.isPending}>Guardar penales</button>
+              </form>
+            ) : <span>Empate: falta registrar los penales</span>}
+          </div>
+        )}
         {p.w_ganador_id && (
           <div className="mt-2 flex flex-wrap items-center justify-center gap-2 text-center text-sm font-semibold text-amber-300">
             <span>Ganado por W: {(p.w_ganador_id === p.local.id ? p.local : p.visitante).nombre} (el rival no se presentó)</span>

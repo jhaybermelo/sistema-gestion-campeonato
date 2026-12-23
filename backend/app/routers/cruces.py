@@ -110,10 +110,16 @@ async def calcular_cruces(db: AsyncSession, amb: set[int] | None = None) -> list
                                     goles=marcador[eid] if p.estado != "programado" else None)
                     partido = {"id": p.id, "estado": p.estado, "fecha": p.fecha.isoformat(), "hora": p.hora.strftime("%H:%M") if p.hora else None, "periodo": p.periodo,
                                "cancha": p.cancha, "jornada": p.jornada, "fase": p.fase}
+                    if p.penales_local is not None and p.penales_visitante is not None:
+                        pen = {p.local_id: p.penales_local, p.visitante_id: p.penales_visitante}
+                        for lado, eid in ((a, ids_p[0]), (b, ids_p[1])):
+                            lado["penales"] = pen[eid]
                     if p.estado == "finalizado":
                         if gl != gv:
                             ganador = p.local_id if gl > gv else p.visitante_id
-                        else:  # empate: pasa el que aparezca en un partido de una fase siguiente
+                        elif p.penales_local is not None and p.penales_visitante is not None and p.penales_local != p.penales_visitante:
+                            ganador = p.local_id if p.penales_local > p.penales_visitante else p.visitante_id
+                        else:  # empate sin penales: pasa el que aparezca en un partido de una fase siguiente
                             despues = {"cuartos": ("semifinal", "final"), "semifinal": ("final",)}.get(fase, ())
                             pasa = [e for e in (p.local_id, p.visitante_id) if any(q.fase in despues and e in (q.local_id, q.visitante_id) for q in propios)]
                             ganador = pasa[0] if len(pasa) == 1 else None
