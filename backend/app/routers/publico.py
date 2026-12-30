@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.models import Categoria, Config
 from app.routers.cruces import calcular_cruces
-from app.routers.reportes import estadisticas, tabla_posiciones
+from app.routers.reportes import estadisticas, goles_de_jugador, tabla_posiciones
 from app.routers.tarjetas import listar as listar_tarjetas
 
 router = APIRouter(prefix="/publico", tags=["publico"])
@@ -47,6 +47,11 @@ async def cruces(db: AsyncSession = Depends(get_db)):
 @router.get("/estadisticas")
 async def goleadores_y_valla(categoria_id: int | None = None, db: AsyncSession = Depends(get_db)):
     return await estadisticas(categoria_id=categoria_id, db=db, amb=None)
+
+
+@router.get("/estadisticas/goleador/{jugador_id}")
+async def goles_del_goleador(jugador_id: int, db: AsyncSession = Depends(get_db)):
+    return await goles_de_jugador(jugador_id=jugador_id, db=db, amb=None)
 
 
 @router.get("/tarjetas")

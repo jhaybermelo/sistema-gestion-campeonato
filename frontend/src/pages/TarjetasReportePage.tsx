@@ -15,6 +15,7 @@ export default function TarjetasReportePage() {
   const estado = (params.get('estado') as Estado) || 'pendientes'
   const cat = params.get('cat') ?? ''
   const q = (params.get('q') ?? '').trim().toLowerCase()
+  const eq = params.get('eq') ?? ''
   const poner = (k: string, v: string) => { const n = new URLSearchParams(params); n.set(k, v); setParams(n, { replace: true }) }
 
   const { data: filas, isError } = useQuery({
@@ -26,7 +27,9 @@ export default function TarjetasReportePage() {
   if (isError) return <p className="p-6 text-red-600">No se pudo cargar el reporte.</p>
   if (!filas) return <p className="p-6">Cargando reporte…</p>
 
-  const visibles = filas.filter((f) => !q || f.nombre.toLowerCase().includes(q) || f.equipo.toLowerCase().includes(q) || String(f.numero) === q)
+  const equipos = [...new Map(filas.map((f) => [f.equipo_id, f.equipo])).entries()].sort((a, b) => a[1].localeCompare(b[1]))
+  const equipoNombre = eq ? equipos.find(([id]) => String(id) === eq)?.[1] : undefined
+  const visibles = filas.filter((f) => (!eq || String(f.equipo_id) === eq) && (!q || f.nombre.toLowerCase().includes(q) || f.equipo.toLowerCase().includes(q) || String(f.numero) === q))
   const porJugador = new Map<number, { nombre: string; numero: number | null; equipo: string; categoria: string | null; filas: TarjetaFila[] }>()
   for (const f of visibles) {
     const g = porJugador.get(f.jugador_id) ?? { nombre: f.nombre, numero: f.numero, equipo: f.equipo, categoria: f.categoria, filas: [] }
@@ -65,9 +68,15 @@ export default function TarjetasReportePage() {
     <div className="mx-auto max-w-4xl bg-white p-6 text-black">
       <div className="mb-4 flex flex-wrap items-end gap-2 rounded-lg bg-slate-100 p-3 print:hidden">
         <div><label className="lbl">Categoría</label>
-          <select className="input" value={cat} onChange={(e) => poner('cat', e.target.value)}>
+          <select className="input" value={cat} onChange={(e) => { const n = new URLSearchParams(params); n.set('cat', e.target.value); n.delete('eq'); setParams(n, { replace: true }) }}>
             <option value="">Todas</option>
             {categorias.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
+          </select>
+        </div>
+        <div><label className="lbl">Equipo</label>
+          <select className="input" value={eq} onChange={(e) => poner('eq', e.target.value)}>
+            <option value="">Todos</option>
+            {equipos.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
           </select>
         </div>
         <div><label className="lbl">Estado</label>
@@ -81,7 +90,7 @@ export default function TarjetasReportePage() {
         <button className="btn btn-pri" onClick={() => window.print()}><Printer size={16} /> Imprimir / Guardar PDF</button>
       </div>
 
-      <Encabezado titulo={titulo} subtitulo={`Tarjetas ${TITULO[estado]}${catNombre ? ` · ${catNombre}` : ''}`} />
+      <Encabezado titulo={titulo} subtitulo={`Tarjetas ${TITULO[estado]}${catNombre ? ` · ${catNombre}` : ''}${equipoNombre ? ` · ${equipoNombre}` : ''}`} />
       {jugadores.length ? (
         <>
           <table className="w-full border-collapse border-2 border-black text-xs sm:text-sm">

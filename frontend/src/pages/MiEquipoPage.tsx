@@ -110,7 +110,7 @@ export default function MiEquipoPage() {
                   <div key={k} className="rounded bg-slate-50 py-1"><div className="text-slate-400">{k}</div><div className="text-base font-bold">{v}</div></div>
                 ))}
               </div>
-              {miValla && <p className="mt-2 text-xs text-slate-500">Valla (desde {stats?.reglas.fase_valla}): {miValla.gc} goles en {miValla.pj} partido(s) · prom. {miValla.promedio.toFixed(2)}</p>}
+              {miValla && <p className="mt-2 text-xs text-slate-500">Valla (equipos de {stats?.reglas.fase_valla} en adelante, todos sus partidos): {miValla.gc} goles en {miValla.pj} partido(s) · prom. {miValla.promedio.toFixed(2)}</p>}
             </>
           ) : <p className="text-sm text-slate-500">Aún no hay partidos finalizados.</p>}
           <Link to="/tabla" className="mt-2 inline-block py-1 text-sm font-medium text-emerald-700 underline">Ver tabla completa</Link>

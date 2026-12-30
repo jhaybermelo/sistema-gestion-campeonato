@@ -69,7 +69,7 @@ export default function ConfigPage() {
             </select>
           </div>
           <div>
-            <label className="lbl">Valla menos vencida cuenta desde</label>
+            <label className="lbl">Valla menos vencida: equipos que llegaron a</label>
             <select className="input" value={f.fase_valla} onChange={(e) => setF({ ...f, fase_valla: e.target.value })}>
               {f.fases.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
             </select>

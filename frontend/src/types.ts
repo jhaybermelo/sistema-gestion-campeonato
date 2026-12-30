@@ -439,6 +439,17 @@ export interface FilaValla {
   promedio: number
 }
 
+export interface GolesJugador {
+  jugador_id: number
+  numero: number | null
+  nombre: string
+  equipo: string
+  categoria: string | null
+  total: number
+  desde: string
+  goles: { evento_id: number; partido_id: number; fecha: string; hora: string | null; fase: string; fase_nombre: string; rival: string; condicion: string; periodo: number; segundo: number; marcador: string }[]
+}
+
 export interface Estadisticas {
   goleadores: FilaJugadorStats[]
   valla: FilaValla[]

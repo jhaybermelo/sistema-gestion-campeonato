@@ -68,7 +68,7 @@ export default function GoleadoresReportePage() {
             </table>
           ) : <p className="mb-3 text-xs text-slate-600">Sin goles todavía.</p>}
 
-          {datos.valla.length === 0 && <p className="text-xs text-slate-600">Valla menos vencida: cuenta desde {datos.reglas.fase_valla}; aún no hay partidos finalizados en esa fase.</p>}
+          {datos.valla.length === 0 && <p className="text-xs text-slate-600">Valla menos vencida: participan los equipos que lleguen a {datos.reglas.fase_valla}; aún no hay equipos en esa fase.</p>}
           {datos.valla.length > 0 && (
             <div className="break-inside-avoid">
               <h3 className="mb-1 text-xs font-extrabold uppercase">{categoria.nombre} · Valla menos vencida</h3>
@@ -92,7 +92,7 @@ export default function GoleadoresReportePage() {
         </section>
       ))}
       <p className="mt-2 text-xs text-slate-600">
-        Goleadores desde: {bloques[0]?.datos.reglas.fase_goleador} · Valla desde: {bloques[0]?.datos.reglas.fase_valla} · Generado el {fmtFecha(new Date().toLocaleDateString('en-CA'))}
+        Goleadores desde: {bloques[0]?.datos.reglas.fase_goleador} · Valla: equipos de {bloques[0]?.datos.reglas.fase_valla} en adelante, con todos sus partidos · Generado el {fmtFecha(new Date().toLocaleDateString('en-CA'))}
       </p>
     </div>
   )

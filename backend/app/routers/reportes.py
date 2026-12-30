@@ -229,15 +229,24 @@ async def estadisticas(
         r["posicion"] = previo["posicion"] if mismo else i + 1
         r["empatado"] = bool(mismo) or bool(i + 1 < len(goleadores) and (goleadores[i + 1]["goles"], goleadores[i + 1]["pj"]) == (r["goles"], r["pj"]))
 
-    # --- valla menos vencida: goles en contra ÷ partidos del equipo (desde la fase configurada)
+    # --- valla menos vencida: participan los equipos que llegaron a la fase configurada (semifinal, final…:
+    #     tengan el partido programado, en juego o finalizado) y se cuentan TODOS sus partidos finalizados.
+    #     Promedio = goles en contra ÷ partidos del equipo.
+    clasificados: set[int] = set()
+    if ids_eq:
+        for lid, vid, fase in (await db.execute(
+            select(Partido.local_id, Partido.visitante_id, Partido.fase).where(Partido.local_id.in_(ids_eq), Partido.visitante_id.in_(ids_eq))
+        )).all():
+            if desde(fase, cfg.fase_valla):
+                clasificados.update((lid, vid))
     pj_v: Counter = Counter()
     gc: Counter = Counter()
-    for p in [p for p in partidos if desde(p.fase, cfg.fase_valla)]:
+    for p in [p for p in partidos if p.local_id in clasificados or p.visitante_id in clasificados]:
         a, b = goles_por_equipo(por_partido[p.id], p)
-        pj_v[p.local_id] += 1
-        pj_v[p.visitante_id] += 1
-        gc[p.local_id] += b
-        gc[p.visitante_id] += a
+        for eid, en_contra in ((p.local_id, b), (p.visitante_id, a)):
+            if eid in clasificados:
+                pj_v[eid] += 1
+                gc[eid] += en_contra
     valla = [
         dict(equipo_id=eid, equipo=equipos[eid], pj=pj, gc=gc[eid], promedio=round(gc[eid] / pj, 2))
         for eid, pj in pj_v.items()
@@ -249,6 +258,47 @@ async def estadisticas(
         "valla": valla,
         "tarjetas": tarjetas,
         "reglas": {"fase_goleador": NOMBRE[cfg.fase_goleador], "fase_valla": NOMBRE[cfg.fase_valla]},
+    }
+
+
+@router.get("/estadisticas/goleador/{jugador_id}")
+async def goles_de_jugador(jugador_id: int, db: AsyncSession = Depends(get_db), amb: set[int] | None = Depends(ambito_actual)):
+    """De dónde salen los goles de un goleador: día, rival, fase y minuto de cada uno (los mismos que cuenta el ranking)."""
+    cfg = await db.get(Config, 1)
+    j = await db.get(Jugador, jugador_id)
+    equipos = await _equipos_en_alcance(db, amb, None)
+    if not j or j.equipo_id not in equipos:
+        raise HTTPException(404, "Jugador no encontrado")
+    eq = await db.get(Equipo, j.equipo_id)
+    cat = await db.get(Categoria, eq.categoria_id) if eq.categoria_id else None
+    nombres = {e.id: e.nombre for e in (await db.execute(select(Equipo))).scalars()}
+    filas = (await db.execute(
+        select(Evento, Partido).join(PartidoJugador, PartidoJugador.id == Evento.pj_id).join(Partido, Partido.id == Evento.partido_id)
+        .where(PartidoJugador.jugador_id == jugador_id, Evento.tipo == "gol", Partido.estado == "finalizado", Partido.w_ganador_id.is_(None))
+        .order_by(Partido.fecha, Partido.hora, Evento.periodo, Evento.segundo, Evento.id)
+    )).all()
+    pids = {p.id for _, p in filas}
+    evs_partido = defaultdict(list)
+    if pids:
+        for ev in (await db.execute(select(Evento).where(Evento.partido_id.in_(pids), Evento.tipo.in_(["gol", "autogol"])))).scalars():
+            evs_partido[ev.partido_id].append(ev)
+    goles = []
+    for ev, p in filas:
+        if not desde(p.fase, cfg.fase_goleador):
+            continue
+        gl, gv = goles_por_equipo(evs_partido[p.id], p)
+        local = p.local_id == j.equipo_id
+        rival_id = p.visitante_id if local else p.local_id
+        goles.append(dict(
+            evento_id=ev.id, partido_id=p.id, fecha=p.fecha.isoformat(), hora=p.hora.strftime("%H:%M") if p.hora else None,
+            fase=p.fase, fase_nombre=NOMBRE.get(p.fase, p.fase), rival=nombres.get(rival_id, "—"),
+            condicion="Local" if local else "Visitante", periodo=ev.periodo, segundo=ev.segundo,
+            marcador=f"{gl} - {gv}" if local else f"{gv} - {gl}",
+        ))
+    return {
+        "jugador_id": j.id, "numero": numero_visible(j.numero), "nombre": j.nombre, "equipo": nombres.get(j.equipo_id, ""),
+        "categoria": cat.nombre if cat else None, "total": len(goles), "goles": goles,
+        "desde": NOMBRE[cfg.fase_goleador],
     }
 
 

@@ -55,9 +55,9 @@ export default function EstadisticasPage() {
               {goleadores.map((r) => (
                 <tr key={r.jugador_id} className="border-t border-slate-100">
                   <td className="p-2 text-slate-400">{r.posicion}{r.empatado && <span title="Empatado en goles y partidos: comparten posición">=</span>}</td>
-                  <td className="p-2 font-medium">{r.nombre}<div className="text-xs font-normal text-slate-500 sm:hidden">{r.equipo}</div></td>
+                  <td className="p-2 font-medium"><Link to={`/goleador/${r.jugador_id}`} className="underline decoration-slate-300 underline-offset-2 hover:text-emerald-700" title="Ver sus goles">{r.nombre}</Link><div className="text-xs font-normal text-slate-500 sm:hidden">{r.equipo}</div></td>
                   <td className="hidden p-2 text-slate-500 sm:table-cell">{r.equipo}</td>
-                  <td className="p-2 text-center text-base font-extrabold text-emerald-700">{r.goles}</td>
+                  <td className="p-2 text-center text-base font-extrabold text-emerald-700"><Link to={`/goleador/${r.jugador_id}`} title="Ver sus goles">{r.goles}</Link></td>
                   <td className="p-2 text-center">{r.pj}</td>
                 </tr>
               ))}
@@ -69,7 +69,7 @@ export default function EstadisticasPage() {
         <div className="card">
           <h2 className="text-xl font-bold">🧤 Valla menos vencida</h2>
           <p className="mb-3 text-xs text-slate-500">
-            Promedio = goles en contra ÷ partidos. Cuenta desde: <b>{data?.reglas.fase_valla ?? '…'}</b>. Gana el menor promedio.
+            Promedio = goles en contra ÷ partidos. Participan los equipos que llegaron a <b>{data?.reglas.fase_valla ?? '…'}</b>, contando <b>todos</b> sus partidos. Gana el menor promedio.
           </p>
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-slate-500">
@@ -87,7 +87,7 @@ export default function EstadisticasPage() {
               ))}
             </tbody>
           </table>
-          {valla.length === 0 && <p className="py-6 text-center text-slate-500">Todavía no hay partidos finalizados desde esta fase.</p>}
+          {valla.length === 0 && <p className="py-6 text-center text-slate-500">Todavía no hay equipos en esa fase.</p>}
         </div>
 
         <div className="card lg:col-span-2">

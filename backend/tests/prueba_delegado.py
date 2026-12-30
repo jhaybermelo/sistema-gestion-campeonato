@@ -157,10 +157,10 @@ with TestClient(app) as c:
     ok(g["Z"]["goles"] == 4 and g["Z"]["pj"] == 3 and g["Z"]["promedio"] == 1.33, f"goleador Z: 4 goles / 3 partidos = 1.33 ({g['Z']['promedio']})")
     ok(st["goleadores"][0]["nombre"] == "P1", "el ranking de goleadores ordena por goles totales (P1: 5)")
     v = {x["equipo"]: x for x in st["valla"]}
-    ok(list(v) == ["A2", "A1", "B3"], f"valla (desde semifinal) ordenada de menos a más vencida: {list(v)}")
-    ok((v["A2"]["pj"], v["A2"]["gc"], v["A2"]["promedio"]) == (2, 1, 0.5), "valla A2: 1 gol en 2 partidos = 0.50 (solo semifinal y final)")
-    ok((v["A1"]["pj"], v["A1"]["gc"], v["A1"]["promedio"]) == (1, 1, 1.0), "valla A1: solo cuenta la final (1 gol en 1 partido)")
-    ok((v["B3"]["pj"], v["B3"]["gc"], v["B3"]["promedio"]) == (1, 2, 2.0), "valla B3: solo cuenta la semifinal (2 goles en 1 partido)")
+    ok(list(v) == ["A1", "A2", "B3"], f"valla (equipos de semifinal en adelante, todos sus partidos) ordenada de menos a más vencida: {list(v)}")
+    ok((v["A1"]["pj"], v["A1"]["gc"], v["A1"]["promedio"]) == (3, 2, 0.67), "valla A1: 2 goles en 3 partidos (grupos y final) = 0.67")
+    ok((v["A2"]["pj"], v["A2"]["gc"], v["A2"]["promedio"]) == (3, 4, 1.33), "valla A2: 4 goles en 3 partidos = 1.33")
+    ok((v["B3"]["pj"], v["B3"]["gc"], v["B3"]["promedio"]) == (2, 3, 1.5), "valla B3: 3 goles en 2 partidos (grupos y semifinal) = 1.5")
 
     # cambiar la fase en Ajustes cambia el ranking
     cfg2 = A("GET", "/config").json(); cfg2.pop("fases"); cfg2["fase_valla"] = "grupos"
@@ -170,7 +170,7 @@ with TestClient(app) as c:
        f"con todas las fases: A1 0.67 · A2 1.33 · B3 1.5 ({ {k: x['promedio'] for k, x in v2.items()} })")
     cfg2["fase_valla"] = "final"; cfg2["fase_goleador"] = "semifinal"; A("PUT", "/config", json=cfg2)
     st3 = d("GET", f"/estadisticas?categoria_id={master['id']}").json()
-    ok([x["equipo"] for x in st3["valla"]] == ["A1", "A2"], "desde la final: solo cuentan A1 y A2")
+    ok([x["equipo"] for x in st3["valla"]] == ["A1", "A2"], "de la final: solo participan A1 y A2 (con todos sus partidos)")
     gz = {x["nombre"]: x for x in st3["goleadores"]}
     ok(gz["Z"]["goles"] == 3 and gz["Z"]["pj"] == 2 and gz["Z"]["promedio"] == 1.5, "goleador desde semifinal: Z 3 goles / 2 partidos = 1.5")
     ok(gz["P1"]["goles"] == 1 and gz["P1"]["pj"] == 1, "goleador desde semifinal: P1 solo cuenta la final (1 gol / 1 partido)")

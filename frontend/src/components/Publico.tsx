@@ -6,6 +6,7 @@ import { api } from '../api/client'
 import LoginPage from '../pages/LoginPage'
 import TablaPage from '../pages/TablaPage'
 import EstadisticasPage from '../pages/EstadisticasPage'
+import GoleadorPage from '../pages/GoleadorPage'
 import TarjetasPage from '../pages/TarjetasPage'
 import CrucesPage from '../pages/CrucesPage'
 
@@ -43,6 +44,7 @@ export default function Publico() {
       <Route element={<Marco />}>
         <Route path="/tabla" element={<TablaPage />} />
         <Route path="/estadisticas" element={<EstadisticasPage />} />
+        <Route path="/goleador/:id" element={<GoleadorPage />} />
         <Route path="/tarjetas" element={<TarjetasPage />} />
         <Route path="/cruces" element={<CrucesPage />} />
       </Route>

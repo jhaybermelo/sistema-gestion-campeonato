@@ -23,6 +23,7 @@ export default function TarjetasPage() {
   const [cat, setCat] = useFiltroUrl('cat')
   const [estado, setEstado] = useFiltroUrl('estado', 'pendientes') as [Estado, (v: string) => void]
   const [q, setQ] = useFiltroUrl('q')
+  const [eq, setEq] = useFiltroUrl('eq')
 
   const { data: filas = [], isLoading } = useQuery({
     queryKey: ['tarjetas', cat, estado, esAdmin],
@@ -39,7 +40,8 @@ export default function TarjetasPage() {
   })
 
   const buscar = q.trim().toLowerCase()
-  const visibles = filas.filter((f) => !buscar || f.nombre.toLowerCase().includes(buscar) || f.equipo.toLowerCase().includes(buscar) || String(f.numero) === buscar)
+  const equipos = [...new Map(filas.map((f) => [f.equipo_id, f.equipo])).entries()].sort((a, b) => a[1].localeCompare(b[1]))
+  const visibles = filas.filter((f) => (!eq || String(f.equipo_id) === eq) && (!buscar || f.nombre.toLowerCase().includes(buscar) || f.equipo.toLowerCase().includes(buscar) || String(f.numero) === buscar))
   const grupos = new Map<number, Grupo>()
   for (const f of visibles) {
     const g = grupos.get(f.jugador_id) ?? { jugadorId: f.jugador_id, numero: f.numero, nombre: f.nombre, equipo: f.equipo, categoria: f.categoria, filas: [] }
@@ -65,7 +67,7 @@ export default function TarjetasPage() {
       <div className="card grid gap-3 sm:grid-cols-4">
         <div>
           <label className="lbl">Categoría</label>
-          <select className="input" value={cat} onChange={(e) => setCat(e.target.value)}>
+          <select className="input" value={cat} onChange={(e) => { setCat(e.target.value); setEq('') }}>
             <option value="">Todas</option>
             {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
           </select>
@@ -78,7 +80,14 @@ export default function TarjetasPage() {
             <option value="todas">Todas</option>
           </select>
         </div>
-        <div className="sm:col-span-2">
+        <div>
+          <label className="lbl">Equipo</label>
+          <select className="input" value={eq} onChange={(e) => setEq(e.target.value)}>
+            <option value="">Todos</option>
+            {equipos.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+          </select>
+        </div>
+        <div className="sm:col-span-4">
           <label className="lbl">Buscar jugador o equipo</label>
           <div className="relative">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -103,7 +112,7 @@ export default function TarjetasPage() {
       )}
 
       {esAdmin && lista.length > 0 && (
-        <Link to={`/tarjetas/reporte?estado=${estado}${cat ? `&cat=${cat}` : ''}${buscar ? `&q=${encodeURIComponent(q.trim())}` : ''}`} target="_blank" className="btn btn-sec w-fit">
+        <Link to={`/tarjetas/reporte?estado=${estado}${cat ? `&cat=${cat}` : ''}${eq ? `&eq=${eq}` : ''}${buscar ? `&q=${encodeURIComponent(q.trim())}` : ''}`} target="_blank" className="btn btn-sec w-fit">
           <FileText size={16} /> Reporte (PDF / JSON)
         </Link>
       )}

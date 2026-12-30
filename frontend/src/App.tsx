@@ -22,6 +22,7 @@ import EquiposPage from './pages/EquiposPage'
 import CategoriasPage from './pages/CategoriasPage'
 import TablaPage from './pages/TablaPage'
 import EstadisticasPage from './pages/EstadisticasPage'
+import GoleadorPage from './pages/GoleadorPage'
 import ConfigPage from './pages/ConfigPage'
 import UsuariosPage from './pages/UsuariosPage'
 import TarjetasPage from './pages/TarjetasPage'
@@ -87,6 +88,7 @@ export default function App() {
         <Route path="/tabla" element={<TablaPage />} />
         <Route path="/cruces" element={<CrucesPage />} />
         <Route path="/estadisticas" element={<EstadisticasPage />} />
+        <Route path="/goleador/:id" element={<GoleadorPage />} />
         <Route path="/cuenta" element={<CuentaPage />} />
         <Route path="/categorias" element={<SoloAdmin><CategoriasPage /></SoloAdmin>} />
         <Route path="/equipos" element={<EquiposPage />} />
