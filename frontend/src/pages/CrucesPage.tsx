@@ -146,7 +146,7 @@ export default function CrucesPage() {
             </div>
           ))}
           {c.campeon && <div className="flex items-center gap-2 rounded-lg bg-amber-100 px-3 py-2 font-bold text-amber-900"><Trophy size={18} /> Campeón: {c.campeon}</div>}
-          {c.rondas.length === 0 && <p className="text-sm text-slate-500">Esta categoría no tiene cruces definidos (se arman con 2 o 4 grupos).</p>}
+          {c.rondas.length === 0 && <p className="text-sm text-slate-500">Esta categoría no tiene cruces definidos (se arman con 1 grupo —final entre los dos primeros—, 2 o 4 grupos).</p>}
           <div className="grid gap-4 lg:grid-cols-3">
             {c.rondas.map((r) => (
               <div key={r.fase} className="flex flex-col gap-3">

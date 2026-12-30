@@ -19,6 +19,7 @@ router = APIRouter(tags=["cruces"])
 
 # Primera ronda según el número de grupos: (puesto, grupo) contra (puesto, grupo)
 LLAVES = {
+    1: ("final", [((1, "A"), (2, "A"))]),  # triangular (un solo grupo): la final la juegan los dos que más puntos sumen
     2: ("semifinal", [((1, "A"), (2, "B")), ((1, "B"), (2, "A"))]),
     4: ("cuartos", [((1, "A"), (2, "D")), ((1, "B"), (2, "C")), ((1, "C"), (2, "B")), ((1, "D"), (2, "A"))]),
 }
@@ -62,7 +63,7 @@ async def calcular_cruces(db: AsyncSession, amb: set[int] | None = None) -> list
 
         grupos = {}  # letra -> (filas en orden, ya terminó, ya empezó)
         for g in letras(cat.num_grupos):
-            filas = [f for f in tabla if f["categoria_id"] == cat.id and f["grupo"] == g]
+            filas = [f for f in tabla if f["categoria_id"] == cat.id and (f["grupo"] == g or cat.num_grupos == 1)]
             del_grupo = {f["equipo_id"] for f in filas}
             jugados = {frozenset((p.local_id, p.visitante_id)) for p in propios
                        if p.fase == "grupos" and p.estado == "finalizado" and p.local_id in del_grupo and p.visitante_id in del_grupo}
@@ -71,7 +72,7 @@ async def calcular_cruces(db: AsyncSession, amb: set[int] | None = None) -> list
 
         def clasificado(puesto: int, g: str) -> dict:
             filas, termino, empezo = grupos[g]
-            origen = f"{puesto}º del grupo {g}"
+            origen = f"{puesto}º de la tabla" if cat.num_grupos == 1 else f"{puesto}º del grupo {g}"
             if not empezo or len(filas) < puesto:
                 return _lado(origen)
             f = filas[puesto - 1]
@@ -147,7 +148,7 @@ async def calcular_cruces(db: AsyncSession, amb: set[int] | None = None) -> list
         ganadores = jugar(fase1, [(clasificado(*a), clasificado(*b)) for a, b in llaves])
         if fase1 == "cuartos":
             ganadores = jugar("semifinal", siguientes(ganadores))
-        campeon = jugar("final", siguientes(ganadores))
+        campeon = ganadores if fase1 == "final" else jugar("final", siguientes(ganadores))
         datos["campeon"] = campeon[0][1]
     return out
 
@@ -163,6 +164,8 @@ async def guardar_reserva(data: ReservaCruceIn, db: AsyncSession = Depends(get_d
         raise HTTPException(400, "Esta categoría no tiene cruces de eliminación directa")
     if data.fase == "cuartos" and cat.num_grupos != 4:
         raise HTTPException(400, "Esta categoría no tiene cuartos de final")
+    if data.fase == "semifinal" and cat.num_grupos == 1:
+        raise HTTPException(400, "Esta categoría es un triangular: solo tiene final")
     if data.indice >= LLAVES_POR_FASE[data.fase]:
         raise HTTPException(400, "Ese cruce no existe")
     r = (await db.execute(select(ReservaCruce).where(
