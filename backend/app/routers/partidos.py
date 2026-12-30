@@ -229,6 +229,24 @@ async def aplicar_reglas(db: AsyncSession, p: Partido, pj_id: int | None) -> Non
         elif len(base) < n:
             for e in auto:
                 await db.delete(e)
+    await db.flush()
+    await _una_sola_tarjeta(db, p, pj_id)
+
+
+async def _una_sola_tarjeta(db: AsyncSession, p: Partido, pj_id: int) -> None:
+    """Si un jugador recibe una azul en el partido (doble amarilla, 5.ª falta o directa) solo se cobra la azul:
+    sus amarillas de ese partido quedan sin cobro. Si la azul se quita, las amarillas recuperan su valor.
+    Una amarilla que ya se pagó no se toca."""
+    evs = list((await db.execute(select(Evento).where(Evento.partido_id == p.id, Evento.pj_id == pj_id))).scalars())
+    hay_azul = any(e.tipo == "azul" for e in evs)
+    for e in evs:
+        if e.tipo != "amarilla":
+            continue
+        if hay_azul and not e.exonerada and e.valor > 0 and not e.pagada:
+            e.exonerada, e.valor, e.pagada = True, 0, True
+        elif not hay_azul and e.exonerada:
+            v = (await _valor_tarjeta(db, "amarilla"))
+            e.exonerada, e.valor, e.pagada = False, v["valor"], v["pagada"]
 
 
 async def _verificar_minimo(db: AsyncSession, p: Partido) -> None:

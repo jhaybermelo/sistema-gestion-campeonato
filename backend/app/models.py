@@ -312,6 +312,8 @@ class Evento(Base):
     pagada: Mapped[bool] = mapped_column(Boolean, default=True)
     pagada_en: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     pagada_por: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    # Amarilla sin cobro porque el mismo jugador recibió una azul en el partido (solo se cobra la azul).
+    exonerada: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class AccionAplicada(Base):

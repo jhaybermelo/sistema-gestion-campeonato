@@ -53,6 +53,7 @@ def _migrar(conn):
             ("pagada", "BOOLEAN NOT NULL DEFAULT 1"),
             ("pagada_en", "TIMESTAMP"),
             ("pagada_por", "VARCHAR(60)"),
+            ("exonerada", "BOOLEAN NOT NULL DEFAULT 0"),
         ],
         "config": [
             ("max_jugadores", "INTEGER NOT NULL DEFAULT 12"),
