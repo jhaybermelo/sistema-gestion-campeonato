@@ -79,9 +79,9 @@ export default function EstadisticasPage() {
               {valla.map((r, i) => (
                 <tr key={r.equipo_id} className="border-t border-slate-100">
                   <td className="p-2 text-slate-400">{i + 1}</td>
-                  <td className="p-2 font-medium">{r.equipo}</td>
+                  <td className="p-2 font-medium"><Link to={`/valla/${r.equipo_id}`} className="underline decoration-slate-300 underline-offset-2 hover:text-emerald-700" title="Ver a qué partidos corresponden sus goles en contra">{r.equipo}</Link></td>
                   <td className="p-2 text-center">{r.pj}</td>
-                  <td className="p-2 text-center">{r.gc}</td>
+                  <td className="p-2 text-center"><Link to={`/valla/${r.equipo_id}`} title="Ver sus goles en contra">{r.gc}</Link></td>
                   <td className="p-2 text-center text-base font-extrabold text-emerald-700">{prom(r.promedio)}</td>
                 </tr>
               ))}

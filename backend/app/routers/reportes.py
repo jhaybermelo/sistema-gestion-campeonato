@@ -302,6 +302,43 @@ async def goles_de_jugador(jugador_id: int, db: AsyncSession = Depends(get_db), 
     }
 
 
+@router.get("/estadisticas/valla/{equipo_id}")
+async def goles_en_contra_de_equipo(equipo_id: int, db: AsyncSession = Depends(get_db), amb: set[int] | None = Depends(ambito_actual)):
+    """A qué partidos corresponden los goles en contra de un equipo en la valla menos vencida (todos sus partidos jugados)."""
+    cfg = await db.get(Config, 1)
+    equipos = await _equipos_en_alcance(db, amb, None)
+    eq = await db.get(Equipo, equipo_id)
+    if not eq or equipo_id not in equipos:
+        raise HTTPException(404, "Equipo no encontrado")
+    cat = await db.get(Categoria, eq.categoria_id) if eq.categoria_id else None
+    partidos = list((await db.execute(
+        select(Partido).where(
+            Partido.estado == "finalizado", Partido.w_ganador_id.is_(None), (Partido.local_id == equipo_id) | (Partido.visitante_id == equipo_id)
+        ).order_by(Partido.fecha, Partido.hora, Partido.id)
+    )).scalars())
+    nombres = {e.id: e.nombre for e in (await db.execute(select(Equipo))).scalars()}
+    evs = defaultdict(list)
+    if partidos:
+        for ev in (await db.execute(select(Evento).where(Evento.partido_id.in_([p.id for p in partidos]), Evento.tipo.in_(["gol", "autogol"])))).scalars():
+            evs[ev.partido_id].append(ev)
+    filas, gc = [], 0
+    for p in partidos:
+        gl, gv = goles_por_equipo(evs[p.id], p)
+        local = p.local_id == equipo_id
+        a_favor, en_contra = (gl, gv) if local else (gv, gl)
+        gc += en_contra
+        filas.append(dict(
+            partido_id=p.id, fecha=p.fecha.isoformat(), hora=p.hora.strftime("%H:%M") if p.hora else None,
+            fase=p.fase, fase_nombre=NOMBRE.get(p.fase, p.fase), rival=nombres.get((p.visitante_id if local else p.local_id), "—"),
+            condicion="Local" if local else "Visitante", a_favor=a_favor, en_contra=en_contra,
+        ))
+    return {
+        "equipo_id": equipo_id, "equipo": eq.nombre, "categoria": cat.nombre if cat else None,
+        "pj": len(filas), "gc": gc, "promedio": round(gc / len(filas), 2) if filas else 0,
+        "partidos": filas, "fase_valla": NOMBRE[cfg.fase_valla],
+    }
+
+
 def _json_default(o):
     if isinstance(o, (date, datetime, time)):
         return o.isoformat()

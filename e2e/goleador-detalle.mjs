@@ -43,6 +43,14 @@ for (const conUsuario of [false, true]) {
   await p.getByRole('button', { name: /Goleadores/ }).click()
   await p.waitForURL(/\/estadisticas/)
   ok(true, `${etiqueta}: el botón vuelve a los goleadores`)
+  // valla menos vencida: al tocar un equipo se ve a qué partidos corresponden sus goles en contra
+  await p.goto(BASE + '/estadisticas'); await p.getByRole('link', { name: 'Beta', exact: true }).first().waitFor()
+  await p.getByRole('link', { name: 'Beta', exact: true }).first().click()
+  await p.getByRole('heading', { name: /Beta/ }).waitFor()
+  const tv = (await p.locator('main').innerText()).replace(/\s+/g, ' ')
+  ok(/3 goles en contra en 2 partidos/.test(tv) && /Alfa/.test(tv) && /Semifinal/i.test(tv) && await p.locator('tbody tr').count() === 2, `${etiqueta}: la valla de Beta detalla sus 3 goles en contra en 2 partidos (` + tv.slice(0, 150) + ')')
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= 390), `${etiqueta}: la valla se ve sin desborde`)
+  if (conUsuario) await p.screenshot({ path: 'gd-valla-movil.png', fullPage: true })
   await ctx.close()
 }
 await browser.close()

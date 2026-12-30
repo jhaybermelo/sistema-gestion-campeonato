@@ -450,6 +450,17 @@ export interface GolesJugador {
   goles: { evento_id: number; partido_id: number; fecha: string; hora: string | null; fase: string; fase_nombre: string; rival: string; condicion: string; periodo: number; segundo: number; marcador: string }[]
 }
 
+export interface GolesEnContra {
+  equipo_id: number
+  equipo: string
+  categoria: string | null
+  pj: number
+  gc: number
+  promedio: number
+  fase_valla: string
+  partidos: { partido_id: number; fecha: string; hora: string | null; fase: string; fase_nombre: string; rival: string; condicion: string; a_favor: number; en_contra: number }[]
+}
+
 export interface Estadisticas {
   goleadores: FilaJugadorStats[]
   valla: FilaValla[]

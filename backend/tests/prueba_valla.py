@@ -71,4 +71,14 @@ with TestClient(app) as c:
     ok(d["goles"][4]["rival"] == "B" and d["goles"][4]["marcador"] == "2 - 0", "el de semifinal es contra B")
     ok(all("documento" not in x for x in d) and c.get(f"/api/publico/estadisticas/goleador/{a1['jugador_id']}").json()["total"] == 5, "también se consulta sin usuario")
     ok(A("GET", "/estadisticas/goleador/99999").status_code == 404, "jugador inexistente: 404")
+
+    # ---------- detalle de la valla ----------
+    ids = {n: eq[n] for n in "AB"}
+    r = A("GET", f"/estadisticas/valla/{ids['A']}")
+    d = r.json()
+    por = {x["equipo"]: x for x in A("GET", f"/estadisticas?categoria_id={cat}").json()["valla"]}
+    ok(r.status_code == 200 and d["pj"] == por["A"]["pj"] and d["gc"] == por["A"]["gc"] and d["promedio"] == por["A"]["promedio"], "el detalle de la valla de A coincide con el ranking")
+    ok([(x["rival"], x["a_favor"], x["en_contra"]) for x in d["partidos"]] == [("C", 3, 0), ("D", 1, 2), ("B", 2, 0)], "A: partidos en orden, con goles a favor y en contra")
+    ok(c.get(f"/api/publico/estadisticas/valla/{ids['B']}").json()["gc"] == 3, "también se consulta sin usuario")
+    ok(A("GET", "/estadisticas/valla/99999").status_code == 404, "equipo inexistente: 404")
 print("OK")
